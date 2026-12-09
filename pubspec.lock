@@ -198,6 +198,38 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_embed_unity:
+    dependency: "direct main"
+    description:
+      name: flutter_embed_unity
+      sha256: c347ed2e67a547ac52c4bd1babb205b1ab1bea339af0927e45bf36870bdb3ad1
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.2.1"
+  flutter_embed_unity_2022_3_ios:
+    dependency: transitive
+    description:
+      name: flutter_embed_unity_2022_3_ios
+      sha256: "40ee2970b198f44fcbc03b9b3a983cdfd750bd32929ddd988dbd730d11c32ab1"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.1.1"
+  flutter_embed_unity_6000_0_android:
+    dependency: transitive
+    description:
+      name: flutter_embed_unity_6000_0_android
+      sha256: d913446f86f71983fc4f059a7d5f2de8094de9aa5d466497fbc9bc5a92f525ba
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.2.1"
+  flutter_embed_unity_platform_interface:
+    dependency: transitive
+    description:
+      name: flutter_embed_unity_platform_interface
+      sha256: "1a3abeaf192f0b435d9ac472fe541d5431178d068cd1308ee6858539f24a8eb5"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.0.0"
   flutter_lints:
     dependency: "direct dev"
     description:

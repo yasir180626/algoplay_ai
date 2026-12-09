@@ -19,6 +19,7 @@ dependencies:
   flame: ^1.18.0
   flame_tiled: ^1.18.0
   model_viewer_plus: ^1.10.0
+  flutter_embed_unity: ^2.2.1
 
 dev_dependencies:
   flutter_test:
