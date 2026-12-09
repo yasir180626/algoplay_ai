@@ -1,6 +1,7 @@
 
 # ==========================================
 # ALGOPLAY AI AUTO COMMIT & AUTO PUSH AGENT
+# Stable Commit + Retry Push + Copilot Fallback
 # ==========================================
 
 $ErrorActionPreference = "Stop"
@@ -9,6 +10,7 @@ Set-Location $PSScriptRoot
 
 $QuietSeconds = 20
 $PollSeconds = 3
+$RetryPushSeconds = 15
 $AllowedBranch = "auto-sync-test"
 
 function Invoke-Git {
@@ -33,25 +35,11 @@ function Get-RepoStatus {
     return ($result -join "`n")
 }
 
-function Invoke-AutoCommit {
+function Test-SecretFiles {
+    param([string[]]$Files)
 
-    Write-Host "`n[AGENT] Memeriksa perubahan..." -ForegroundColor Cyan
-
-    # Stage perubahan yang tidak diabaikan Git
-    Invoke-Git -GitArgs @("add", "-A") | Out-Null
-
-    $files = @(Invoke-Git -GitArgs @(
-        "diff", "--cached", "--name-only"
-    ))
-
-    if ($files.Count -eq 0) {
-        Write-Host "[AGENT] Tidak ada perubahan untuk di-commit."
-        return
-    }
-
-    # Tolak nama file yang berpotensi mengandung rahasia
-    $blockedFiles = @(
-        $files | Where-Object {
+    $blocked = @(
+        $Files | Where-Object {
             $_ -match '(?i)(^|/)\.env($|\.)' -or
             $_ -match '(?i)(^|/)gemini\.env\.json$' -or
             $_ -match '(?i)\.(pem|p12|pfx|key)$' -or
@@ -59,22 +47,15 @@ function Invoke-AutoCommit {
         }
     )
 
-    if ($blockedFiles.Count -gt 0) {
-        throw "File berpotensi rahasia ditemukan: $($blockedFiles -join ', '). Periksa staging secara manual."
+    if ($blocked.Count -gt 0) {
+        throw "File rahasia terdeteksi: $($blocked -join ', ')"
     }
+}
 
-    # Periksa perubahan teks yang akan di-commit
-    $diff = @(Invoke-Git -GitArgs @(
-        "diff", "--cached", "--no-ext-diff", "--unified=0"
-    ))
+function Test-SecretContent {
+    param([string[]]$Diff)
 
-    $addedLines = @(
-        $diff | Where-Object {
-            $_ -match '^\+[^+]'
-        }
-    )
-
-    $secretPatterns = @(
+    $patterns = @(
         'AIza[0-9A-Za-z_-]{30,}',
         'gh[pousr]_[A-Za-z0-9_]{30,}',
         'github_pat_[A-Za-z0-9_]{30,}',
@@ -83,80 +64,160 @@ function Invoke-AutoCommit {
         '(?i)(api[_-]?key|client_secret|access[_-]?token|password)\s*[:=]\s*["''][^"'']{12,}["'']'
     )
 
-    foreach ($line in $addedLines) {
-        foreach ($pattern in $secretPatterns) {
+    foreach ($line in $Diff) {
+        if ($line -match '^\+\+\+') {
+            continue
+        }
+
+        foreach ($pattern in $patterns) {
             if ($line -match $pattern) {
-                throw "Pola yang berpotensi rahasia terdeteksi pada perubahan. Commit dibatalkan."
+                throw "Pola yang berpotensi rahasia terdeteksi. Commit dihentikan."
             }
         }
     }
+}
 
-    # Periksa whitespace dan konflik patch
-    Invoke-Git -GitArgs @("diff", "--cached", "--check") | Out-Null
-
-    # Siapkan konteks untuk Copilot
-    $stat = Invoke-Git -GitArgs @("diff", "--cached", "--stat")
-    $patch = $diff -join "`n"
-
-    if ($patch.Length -gt 12000) {
-        $patch = $patch.Substring(0, 12000) +
-            "`n[Diff dipotong untuk membatasi ukuran prompt]"
-    }
+function Get-CommitMessage {
+    param(
+        [string]$Stat,
+        [string]$Patch
+    )
 
     $prompt = @"
 Buat satu pesan Git commit untuk proyek Flutter AlgoPlay.
 
 Aturan:
-- Gunakan bahasa Inggris.
-- Gunakan format Conventional Commits.
+- Bahasa Inggris.
+- Format Conventional Commits.
 - Maksimal 72 karakter.
-- Satu baris saja.
+- Satu baris.
 - Jangan gunakan Markdown atau tanda kutip.
-- Jangan mengarang perubahan yang tidak terlihat.
+- Jangan mengarang perubahan.
 
-Ringkasan perubahan:
-$($stat -join "`n")
+Ringkasan:
+$Stat
 
 Diff:
-$patch
+$Patch
 
 Keluarkan hanya pesan commit.
 "@
 
-    Write-Host "[AGENT] Meminta Copilot membuat pesan commit..." -ForegroundColor Cyan
+    Write-Host "[AGENT] Meminta Copilot..." -ForegroundColor Cyan
 
-    $copilotOutput = & copilot -p $prompt -s --no-ask-user 2>&1
-    $copilotExitCode = $LASTEXITCODE
+    $output = & copilot -p $prompt -s --no-ask-user 2>&1
+    $exitCode = $LASTEXITCODE
 
-    if ($copilotExitCode -ne 0) {
-        throw "Copilot CLI gagal membuat pesan commit."
+    $message = ""
+
+    if ($exitCode -eq 0) {
+        $message = (($output | Out-String).Trim() -split "\r?\n")[0]
+        $message = $message.Trim().Trim('"').Trim("'").Trim()
     }
-
-    $message = (($copilotOutput | Out-String).Trim() -split "\r?\n")[0]
-    $message = $message.Trim().Trim('"').Trim("'").Trim()
 
     if (
         [string]::IsNullOrWhiteSpace($message) -or
         $message.Length -gt 100 -or
         $message -match '^(COPILOT_READY|```|Error)'
     ) {
-        throw "Pesan commit dari Copilot tidak valid: $message"
+        $message = "chore: update AlgoPlay project"
+        Write-Host "[AGENT] Menggunakan pesan commit cadangan." -ForegroundColor Yellow
     }
 
-    Write-Host "[AGENT] Pesan commit: $message" -ForegroundColor Green
-
-    # Commit dan push ke branch pengujian
-    Invoke-Git -GitArgs @("commit", "-m", $message) | Out-Null
-
-    Write-Host "[AGENT] Commit berhasil. Mengirim ke GitHub..." -ForegroundColor Cyan
-
-    Invoke-Git -GitArgs @("push", "-u", "origin", "HEAD") | Out-Null
-
-    Write-Host "[AGENT] Commit dan push berhasil!" -ForegroundColor Green
+    return $message
 }
 
-# Pastikan branch pengujian aktif
-$branch = (Invoke-Git -GitArgs @("branch", "--show-current") | Out-String).Trim()
+function Invoke-PushRetry {
+    while ($true) {
+        try {
+            Write-Host "[AGENT] Mengirim commit ke GitHub..." -ForegroundColor Cyan
+
+            Invoke-Git -GitArgs @(
+                "push", "-u", "origin", "HEAD"
+            ) | Out-Null
+
+            Write-Host "[AGENT] Push berhasil!" -ForegroundColor Green
+            return
+        }
+        catch {
+            Write-Host "[AGENT] Push gagal: $($_.Exception.Message)" -ForegroundColor Red
+            Write-Host "[AGENT] Commit tetap tersimpan lokal." -ForegroundColor Yellow
+            Write-Host "[AGENT] Mencoba kembali dalam $RetryPushSeconds detik..." -ForegroundColor Yellow
+
+            Start-Sleep -Seconds $RetryPushSeconds
+        }
+    }
+}
+
+function Invoke-AutoCommit {
+
+    Write-Host "`n[AGENT] Memeriksa perubahan..." -ForegroundColor Cyan
+
+    # Stage perubahan
+    Invoke-Git -GitArgs @("add", "-A") | Out-Null
+
+    $files = @(
+        Invoke-Git -GitArgs @("diff", "--cached", "--name-only")
+    )
+
+    if ($files.Count -eq 0) {
+        Write-Host "[AGENT] Tidak ada perubahan untuk commit."
+        return
+    }
+
+    # Perlindungan file rahasia
+    Test-SecretFiles -Files $files
+
+    # Ambil diff
+    $diff = @(
+        Invoke-Git -GitArgs @(
+            "diff", "--cached", "--no-ext-diff", "--unified=0"
+        )
+    )
+
+    # Pemeriksaan secret
+    $addedLines = @(
+        $diff | Where-Object {
+            $_ -match '^\+[^+]'
+        }
+    )
+
+    Test-SecretContent -Diff $addedLines
+
+    # Pemeriksaan whitespace
+    Invoke-Git -GitArgs @("diff", "--cached", "--check") | Out-Null
+
+    $stat = Invoke-Git -GitArgs @("diff", "--cached", "--stat")
+    $patch = $diff -join "`n"
+
+    if ($patch.Length -gt 12000) {
+        $patch = $patch.Substring(0, 12000) +
+            "`n[Diff dipotong]"
+    }
+
+    # Buat pesan commit
+    $message = Get-CommitMessage `
+        -Stat ($stat -join "`n") `
+        -Patch $patch
+
+    Write-Host "[AGENT] Pesan: $message" -ForegroundColor Green
+
+    # Commit lokal
+    Invoke-Git -GitArgs @(
+        "commit", "-m", $message
+    ) | Out-Null
+
+    Write-Host "[AGENT] Commit berhasil tersimpan!" -ForegroundColor Green
+
+    # Push terpisah dari commit
+    Invoke-PushRetry
+}
+
+# Pastikan branch benar
+$branch = (
+    Invoke-Git -GitArgs @("branch", "--show-current") |
+    Out-String
+).Trim()
 
 if ($branch -ne $AllowedBranch) {
     throw "Agent hanya boleh berjalan pada branch $AllowedBranch. Branch sekarang: $branch"
@@ -165,23 +226,25 @@ if ($branch -ne $AllowedBranch) {
 Write-Host "==========================================" -ForegroundColor Cyan
 Write-Host "       ALGOPLAY AUTO COMMIT AGENT         " -ForegroundColor Cyan
 Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "Branch        : $branch"
-Write-Host "Waktu tunggu  : $QuietSeconds detik"
-Write-Host "Polling       : $PollSeconds detik"
-Write-Host "Tekan Ctrl+C untuk menghentikan agent."
+Write-Host "Branch       : $branch"
+Write-Host "Quiet Time   : $QuietSeconds detik"
+Write-Host "Polling      : $PollSeconds detik"
+Write-Host "Push Retry   : $RetryPushSeconds detik"
 Write-Host "=========================================="
+Write-Host "Tekan CTRL+C untuk menghentikan agent."
 
 $lastStatus = Get-RepoStatus
 $lastChange = Get-Date
 
 if ($lastStatus.Trim()) {
-    Write-Host "[AGENT] Menemukan perubahan awal. Menunggu perubahan stabil..."
+    Write-Host "[AGENT] Perubahan awal ditemukan." -ForegroundColor Yellow
 }
 else {
-    Write-Host "[AGENT] Menunggu perubahan file..."
+    Write-Host "[AGENT] Menunggu perubahan file..." -ForegroundColor Cyan
 }
 
 while ($true) {
+
     Start-Sleep -Seconds $PollSeconds
 
     try {
@@ -203,8 +266,8 @@ while ($true) {
                 Invoke-AutoCommit
             }
             catch {
-                Write-Host "[AGENT] DIBATALKAN: $($_.Exception.Message)" -ForegroundColor Red
-                Write-Host "[AGENT] Periksa perubahan secara manual sebelum melanjutkan." -ForegroundColor Yellow
+                Write-Host "[AGENT] COMMIT DITAHAN: $($_.Exception.Message)" -ForegroundColor Red
+                Write-Host "[AGENT] Perubahan tetap dipertahankan." -ForegroundColor Yellow
             }
 
             $lastStatus = Get-RepoStatus
