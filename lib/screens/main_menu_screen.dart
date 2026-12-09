@@ -125,8 +125,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
                     // 4. CENTER - KARAKTER UTAMA PEMAIN (3D ModelViewer)
                     Positioned(
-                      left: width * 0.28,
-                      right: width * 0.28,
+                      left: width * 0.18,
+                      right: width * 0.45,
                       top: isShort ? height * 0.18 : height * 0.20,
                       bottom: isShort
                           ? bottomBarHeight + 12
@@ -136,16 +136,15 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           valueListenable:
                               CharacterStateService.selectedCharacterName,
                           builder: (context, characterName, child) {
-                            final modelSrc =
-                                CharacterStateService.modelAssetFor(
-                              characterName,
-                            );
+                            final selectedCharacter =
+                                characterName.toLowerCase();
                             return SizedBox(
-                              width: 280,
-                              height: 360,
+                              width: 260,
+                              height: 320,
                               child: ModelViewer(
-                                key: ValueKey(modelSrc),
-                                src: modelSrc,
+                                key: ValueKey(selectedCharacter),
+                                src:
+                                    'assets/character/$selectedCharacter.glb',
                                 alt: 'Karakter 3D $characterName',
                                 autoRotate: false,
                                 cameraControls: true,
@@ -498,39 +497,19 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       child: Row(
         children: [
           Expanded(
-            child: ValueListenableBuilder<String>(
-              valueListenable: CharacterStateService.selectedCharacterName,
-              builder: (context, characterName, _) {
-                return _bottomButton(
-                  icon: Icons.person_rounded,
-                  title: isShort
-                      ? characterName
-                      : 'Character ($characterName)',
-                  color: const Color(0xFF35D07F),
-                  isShort: isShort,
-                  onTap: () async {
-                    final nextCharacter =
-                        await CharacterStateService.toggleCharacter();
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(
-                          content: Text('Karakter aktif: $nextCharacter'),
-                          behavior: SnackBarBehavior.floating,
-                          duration: const Duration(seconds: 1),
-                        ),
-                      );
-                  },
-                  onLongPress: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const CharacterScreen(),
-                      ),
-                    );
-                  },
+            child: _bottomButton(
+              icon: Icons.person_rounded,
+              title: 'Character',
+              color: const Color(0xFF35D07F),
+              isShort: isShort,
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const CharacterScreen(),
+                  ),
                 );
+                if (mounted) setState(() {});
               },
             ),
           ),

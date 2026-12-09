@@ -39,6 +39,7 @@ flutter:
     - assets/backgrounds/04_logo.png
     - assets/backgrounds/05_main_menu.png
     - assets/models/
+    - assets/character/
     - assets/characters/milo.glb
     - assets/characters/timo.glb
     - assets/backgrounds/word_map.png

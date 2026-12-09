@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/character_state.dart';
@@ -77,16 +78,15 @@ class _CharacterScreenState extends State<CharacterScreen>
 
   int _currentIndex = 0;
 
-  // Daftar 6 Karakter RPG
+  // Karakter yang tersedia untuk dipilih.
   final List<_CharacterData> _characters = [
     const _CharacterData(
       id: 'rookie_coder',
       name: 'Timo',
       title: 'Rookie Coder',
-      assetPath: 'assets/characters/timo.glb',
+      assetPath: 'assets/character/timo.glb',
       audioSfx: 'audio/sfx/character_male.mp3',
       description: 'Programmer muda dengan hoodie biru bersemangat tinggi memecahkan teka-teki logika.',
-      isLocked: false,
       skills: [
         {'type': 'xp', 'label': '+5% XP Gain'},
         {'type': 'hp', 'label': '+10 HP'},
@@ -97,70 +97,13 @@ class _CharacterScreenState extends State<CharacterScreen>
       id: 'cyber_milo',
       name: 'Milo',
       title: 'Logic Specialist',
-      assetPath: 'assets/characters/milo.glb',
+      assetPath: 'assets/character/milo.glb',
       audioSfx: 'audio/sfx/character_female.mp3',
       description: 'Pakar penelusuran bug dan optimasi algoritma rekursif.',
-      isLocked: false,
       skills: [
         {'type': 'xp', 'label': '+8% Debug Speed'},
         {'type': 'hp', 'label': '+15 HP'},
         {'type': 'slot', 'label': '+1 Memory Cache'},
-      ],
-    ),
-    const _CharacterData(
-      id: 'data_knight',
-      name: 'Data Knight',
-      title: 'Ksatria Struktur Data',
-      assetPath: 'assets/characters/player_front.png',
-      audioSfx: 'audio/sfx/character_male.mp3',
-      description: 'Pertahanan tinggi dengan struktur pohon biner dan tumpukan.',
-      isLocked: true,
-      skills: [
-        {'type': 'xp', 'label': '+10% Shield'},
-        {'type': 'hp', 'label': '+25 HP'},
-        {'type': 'slot', 'label': '+2 Database Slots'},
-      ],
-    ),
-    const _CharacterData(
-      id: 'syntax_sorceress',
-      name: 'Syntax Sorceress',
-      title: 'Penyihir Fungsi',
-      assetPath: 'assets/characters/milo.glb',
-      audioSfx: 'audio/sfx/character_female.mp3',
-      description: 'Menguasai mantra lambda dan manipulasi array tingkat tinggi.',
-      isLocked: true,
-      skills: [
-        {'type': 'xp', 'label': '+12% Mana Regen'},
-        {'type': 'hp', 'label': '+20 HP'},
-        {'type': 'slot', 'label': '+2 Stack Frames'},
-      ],
-    ),
-    const _CharacterData(
-      id: 'algo_paladin',
-      name: 'Algo Paladin',
-      title: 'Penjaga Algoritma',
-      assetPath: 'assets/characters/timo.glb',
-      audioSfx: 'audio/sfx/character_male.mp3',
-      description: 'Ksatria suci pelindung runtime O(1) dan algoritma efisien.',
-      isLocked: true,
-      skills: [
-        {'type': 'xp', 'label': '+15% XP Gain'},
-        {'type': 'hp', 'label': '+35 HP'},
-        {'type': 'slot', 'label': '+3 Array Slots'},
-      ],
-    ),
-    const _CharacterData(
-      id: 'binary_master',
-      name: 'Binary Master',
-      title: 'Legenda Kernel',
-      assetPath: 'assets/characters/milo.glb',
-      audioSfx: 'audio/sfx/character_female.mp3',
-      description: 'Manipulator bitwise terkuat dengan pengetahuan mesin mutlak.',
-      isLocked: true,
-      skills: [
-        {'type': 'xp', 'label': '+20% Critical Run'},
-        {'type': 'hp', 'label': '+50 HP'},
-        {'type': 'slot', 'label': '+4 Heap Slots'},
       ],
     ),
   ];
@@ -273,62 +216,18 @@ class _CharacterScreenState extends State<CharacterScreen>
 
   Future<void> _confirmSelection() async {
     final current = _characters[_currentIndex];
-    if (current.isLocked) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '🔒 Karakter "${current.title}" masih terkunci! Selesaikan misi untuk membukanya.',
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          backgroundColor: const Color(0xFFE65100),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-      return;
-    }
-
     _playSound();
 
     try {
       await saveSelectedCharacter(current.assetPath);
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.check_circle_rounded, color: Color(0xFFFFD700)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  '${current.title} berhasil dipilih sebagai karakter utama!',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: const Color(0xFF0D253F),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFFFD700), width: 1.5),
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-
-      // Kembali ke halaman sebelumnya sesuai spesifikasi
-      Future.delayed(const Duration(milliseconds: 300), () {
-        if (mounted) Navigator.maybePop(context);
-      });
+      Navigator.pop(context);
     } catch (e) {
       debugPrint('Error saving character: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal menyimpan pilihan karakter.')),
+      );
     }
   }
 
@@ -681,15 +580,14 @@ class _CharacterScreenState extends State<CharacterScreen>
   }
 
   Widget _buildCharacterVisual(_CharacterData current) {
-    return Image.asset(
-      current.assetPath,
-      fit: BoxFit.contain,
-      errorBuilder: (context, error, stackTrace) {
-        // Fallback visual avatar Rookie Coder dengan hoodie & ikon </>
-        return CustomPaint(
-          painter: _FallbackHeroAvatarPainter(),
-        );
-      },
+    final selectedCharacter = current.name.toLowerCase();
+    return ModelViewer(
+      key: ValueKey(selectedCharacter),
+      src: 'assets/character/$selectedCharacter.glb',
+      alt: 'Karakter 3D ${current.name}',
+      autoRotate: false,
+      cameraControls: true,
+      backgroundColor: Colors.transparent,
     );
   }
 
@@ -992,7 +890,7 @@ class _CharacterScreenState extends State<CharacterScreen>
           _buildHomeButton(),
           const SizedBox(width: 14),
 
-          // 6 Kotak Slot Karakter Horizontal
+          // Kartu pilihan karakter
           Expanded(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -1043,7 +941,7 @@ class _CharacterScreenState extends State<CharacterScreen>
     return _PressableScale(
       onTap: () => _selectSlot(index),
       child: Container(
-        width: 58,
+        width: 76,
         height: 60,
         decoration: BoxDecoration(
           color: isSelected
@@ -1068,28 +966,26 @@ class _CharacterScreenState extends State<CharacterScreen>
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // Siluet Pedang / Perisai Terkunci atau Ikon Karakter
-            if (char.isLocked)
-              Icon(
-                Icons.security_rounded,
-                color: Colors.white.withOpacity(0.18),
-                size: 28,
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.all(5.0),
-                child: Image.asset(
-                  char.assetPath,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => Icon(
-                    Icons.person_rounded,
-                    color: isSelected
-                        ? const Color(0xFFFFD700)
-                        : const Color(0xFF00E5FF),
-                    size: 26,
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.person_rounded,
+                  color: isSelected
+                      ? const Color(0xFFFFD700)
+                      : const Color(0xFF00E5FF),
+                  size: 26,
+                ),
+                Text(
+                  char.name,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-              ),
+              ],
+            ),
 
             // Ornamen Sudut Emas untuk Slot yang Dipilih
             if (isSelected)

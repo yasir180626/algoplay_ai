@@ -25,11 +25,11 @@ class CharacterStateService {
     return 'Timo';
   }
 
-  /// Path model 3D (.glb) di folder assets/models/ untuk widget ModelViewer.
+  /// Path model 3D (.glb) untuk widget ModelViewer.
   static String modelAssetFor(String characterName) {
     return normalizeName(characterName) == 'Milo'
-        ? 'assets/models/milo.glb'
-        : 'assets/models/timo.glb';
+        ? 'assets/character/milo.glb'
+        : 'assets/character/timo.glb';
   }
 
   /// Path sprite 2D untuk fallback / mode Flame 2D agar tetap kompatibel.
