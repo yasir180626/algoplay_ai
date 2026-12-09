@@ -4,33 +4,32 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../services/character_state.dart';
 import '../../utils/fullscreen_helper.dart';
 
 final ValueNotifier<String?> selectedCharacterAsset =
     ValueNotifier<String?>(null);
 
 const String _characterKey = 'selected_character_asset';
-const String _gamePlayerKey = 'selected_character';
 int _selectionRevision = 0;
 
 /// Membaca karakter yang tersimpan di perangkat.
 Future<void> loadSelectedCharacter() async {
   final revision = _selectionRevision;
-  final prefs = await SharedPreferences.getInstance();
+  final name = await CharacterStateService.load(forceRefresh: true);
   if (revision == _selectionRevision) {
-    final saved = prefs.getString(_gamePlayerKey) ?? prefs.getString(_characterKey);
-    selectedCharacterAsset.value = saved ?? 'characters/player_front.png';
+    selectedCharacterAsset.value = CharacterStateService.modelAssetFor(name);
   }
 }
 
-/// Menyimpan karakter yang dipilih ke SharedPreferences.
+/// Menyimpan karakter yang dipilih.
 Future<void> saveSelectedCharacter(String imagePath) async {
   _selectionRevision++;
-  selectedCharacterAsset.value = imagePath;
+  await CharacterStateService.setCharacter(imagePath);
   final prefs = await SharedPreferences.getInstance();
-  // Simpan ke dua key sekaligus untuk kompatibilitas game & screen
-  await prefs.setString(_characterKey, imagePath);
-  await prefs.setString(_gamePlayerKey, imagePath);
+  final resolved = CharacterStateService.modelAssetFor(imagePath);
+  selectedCharacterAsset.value = resolved;
+  await prefs.setString(_characterKey, resolved);
 }
 
 /// Model data karakter RPG untuk 6 slot
@@ -232,8 +231,11 @@ class _CharacterScreenState extends State<CharacterScreen>
     await loadSelectedCharacter();
     final saved = selectedCharacterAsset.value;
     if (saved != null) {
+      final targetName = CharacterStateService.normalizeName(saved);
       final index = _characters.indexWhere(
-        (c) => c.assetPath == saved || c.assetPath.contains(saved),
+        (c) =>
+            CharacterStateService.normalizeName(c.name) == targetName &&
+            !c.isLocked,
       );
       if (index != -1 && mounted) {
         setState(() => _currentIndex = index);
