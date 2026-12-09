@@ -86,7 +86,8 @@ class _CharacterScreenState extends State<CharacterScreen>
       title: 'Rookie Coder',
       assetPath: 'assets/character/timo.glb',
       audioSfx: 'audio/sfx/character_male.mp3',
-      description: 'Programmer muda dengan hoodie biru bersemangat tinggi memecahkan teka-teki logika.',
+      description:
+          'Programmer muda dengan hoodie biru bersemangat tinggi memecahkan teka-teki logika.',
       skills: [
         {'type': 'xp', 'label': '+5% XP Gain'},
         {'type': 'hp', 'label': '+10 HP'},
@@ -146,11 +147,13 @@ class _CharacterScreenState extends State<CharacterScreen>
     _particleController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 1),
-    )..addListener(() {
+    )
+      ..addListener(() {
         for (final p in _particles) {
           p.update();
         }
-      })..repeat();
+      })
+      ..repeat();
   }
 
   void _initParticles() {
@@ -374,7 +377,9 @@ class _CharacterScreenState extends State<CharacterScreen>
         animation: _bannerSwingController,
         builder: (context, child) {
           // Gerakan pendulum berayun ditiup angin lembut (-0.035 s/d 0.035 radian)
-          final angle = sin(_bannerSwingController.value * pi) * 0.038 * (isLeft ? 1 : -1);
+          final angle = sin(_bannerSwingController.value * pi) *
+              0.038 *
+              (isLeft ? 1 : -1);
           return Transform(
             alignment: isLeft ? Alignment.topLeft : Alignment.topRight,
             transform: Matrix4.identity()..rotateZ(angle),
@@ -477,7 +482,8 @@ class _CharacterScreenState extends State<CharacterScreen>
                       width: 250,
                       height: 110,
                       child: CustomPaint(
-                        painter: _MagicPortalFloorPainter(rotationAngle: rotation),
+                        painter:
+                            _MagicPortalFloorPainter(rotationAngle: rotation),
                       ),
                     ),
                   );
@@ -1272,7 +1278,8 @@ class _RoyalBannerPainter extends CustomPainter {
 
     // Pedang vertikal
     canvas.drawLine(Offset(cx, cy - 20), Offset(cx, cy + 20), crestPaint);
-    canvas.drawLine(Offset(cx - 8, cy - 10), Offset(cx + 8, cy - 10), crestPaint);
+    canvas.drawLine(
+        Offset(cx - 8, cy - 10), Offset(cx + 8, cy - 10), crestPaint);
 
     // Sayap pelindung
     final wingPath = Path()
@@ -1383,7 +1390,8 @@ class _MossyPillarPainter extends CustomPainter {
     final arch = Path()
       ..moveTo(0, 0)
       ..lineTo(size.width * 0.7, 0)
-      ..quadraticBezierTo(size.width * 0.95, size.height * 0.45, size.width * 0.45, size.height)
+      ..quadraticBezierTo(
+          size.width * 0.95, size.height * 0.45, size.width * 0.45, size.height)
       ..lineTo(0, size.height)
       ..close();
     canvas.drawPath(arch, pillarPaint);
@@ -1421,7 +1429,8 @@ class _StoneBalustradePainter extends CustomPainter {
     final spacing = 28.0;
     final numPillars = (size.width / spacing).ceil();
 
-    final stonePaint = Paint()..color = const Color(0xFF162D4A).withOpacity(0.5);
+    final stonePaint = Paint()
+      ..color = const Color(0xFF162D4A).withOpacity(0.5);
     for (int i = 0; i < numPillars; i++) {
       final x = i * spacing;
       canvas.drawRRect(
