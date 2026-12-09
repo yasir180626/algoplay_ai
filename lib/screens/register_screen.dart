@@ -57,42 +57,50 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: SizedBox.expand(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
+      backgroundColor: const Color(0xFF071426),
+      resizeToAvoidBottomInset: true,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/backgrounds/02_login.png',
+              fit: BoxFit.cover,
+            ),
+          ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
 
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  'assets/backgrounds/02_login.png',
-                  fit: BoxFit.cover,
-                ),
-                Align(
-                  alignment: width >= 700
-                      ? Alignment.centerRight
-                      : Alignment.center,
+                return Align(
+                  alignment: Alignment.centerRight,
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: width >= 700 ? width * 0.06 : 16,
-                      vertical: 24,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: EdgeInsets.only(
+                      right: width * 0.05,
+                      left: 16,
+                      top: 12,
+                      bottom: 12,
                     ),
                     child: Container(
-                      width: width >= 700 ? 430 : width - 32,
-                      padding: const EdgeInsets.all(28),
+                      width: width > 700 ? 390 : width * 0.48,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
                       decoration: BoxDecoration(
-                        color: const Color(0xE6101D35),
-                        borderRadius: BorderRadius.circular(20),
+                        color: const Color(0xEC101D35),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: Colors.cyanAccent.withValues(alpha: 0.8),
+                          color: Colors.cyanAccent.withValues(alpha: 0.7),
+                          width: 1.2,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.35),
-                            blurRadius: 24,
-                            offset: const Offset(0, 12),
+                            color: Colors.black.withValues(alpha: 0.5),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
                           ),
                         ],
                       ),
@@ -104,45 +112,60 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             'BUAT AKUN',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 24,
+                              fontSize: 18,
                               fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 2),
                           const Text(
                             'Mulai petualangan belajarmu.',
-                            style: TextStyle(color: Colors.white70),
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 10),
                           TextField(
                             controller: usernameController,
-                            style: const TextStyle(color: Colors.white),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                            ),
                             decoration: _inputDecoration(
                               label: 'Nama pengguna',
                               icon: Icons.person_outline,
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 8),
                           TextField(
                             controller: emailController,
                             keyboardType: TextInputType.emailAddress,
-                            style: const TextStyle(color: Colors.white),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                            ),
                             decoration: _inputDecoration(
                               label: 'Email',
                               icon: Icons.email_outlined,
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 8),
                           TextField(
                             controller: passwordController,
                             obscureText: obscurePassword,
-                            style: const TextStyle(color: Colors.white),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                            ),
                             decoration:
                                 _inputDecoration(
                                   label: 'Password',
                                   icon: Icons.lock_outline,
                                 ).copyWith(
                                   suffixIcon: IconButton(
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
                                     tooltip: obscurePassword
                                         ? 'Tampilkan password'
                                         : 'Sembunyikan password',
@@ -156,44 +179,56 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                           ? Icons.visibility
                                           : Icons.visibility_off,
                                       color: Colors.white70,
+                                      size: 18,
                                     ),
                                   ),
                                 ),
                           ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 10),
                           SizedBox(
-                            height: 52,
+                            height: 40,
                             child: ElevatedButton(
                               onPressed: _register,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.cyanAccent,
                                 foregroundColor: const Color(0xFF071426),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
                                 textStyle: const TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 16,
+                                  fontSize: 14,
                                 ),
                               ),
                               child: const Text('DAFTAR'),
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 8),
                           SocialAuthOptions(
                             onProviderSelected: _showProviderMessage,
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
                           TextButton(
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 26),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
                             onPressed: () => Navigator.pop(context),
-                            child: const Text('Kembali ke Login'),
+                            child: const Text(
+                              'Kembali ke Login',
+                              style: TextStyle(fontSize: 12),
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ),
-                ),
-              ],
-            );
-          },
-        ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -204,17 +239,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }) {
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: Colors.white70),
-      prefixIcon: Icon(icon, color: Colors.cyanAccent),
+      labelStyle: const TextStyle(color: Colors.white70, fontSize: 12),
+      prefixIcon: Icon(icon, color: Colors.cyanAccent, size: 18),
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
       filled: true,
       fillColor: Colors.white.withValues(alpha: 0.08),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Colors.cyanAccent, width: 2),
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: Colors.cyanAccent, width: 1.5),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'login_screen.dart';
+import '../utils/fullscreen_helper.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -18,6 +19,8 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
+    // Pastikan fullscreen aktif saat splash tampil
+    FullscreenHelper.enableFullscreen();
 
     _controller = AnimationController(
       vsync: this,

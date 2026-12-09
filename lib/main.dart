@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'screens/splash_screen.dart';
+import 'utils/fullscreen_helper.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
+  // Kunci orientasi landscape dan aktifkan immersive fullscreen
+  await FullscreenHelper.initAppDisplay();
 
   runApp(const AlgoPlayApp());
 }

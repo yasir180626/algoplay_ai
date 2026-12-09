@@ -1,9 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../utils/fullscreen_helper.dart';
 import 'main_menu_screen.dart';
 
-class TitleScreen extends StatelessWidget {
+class TitleScreen extends StatefulWidget {
   const TitleScreen({super.key});
+
+  @override
+  State<TitleScreen> createState() => _TitleScreenState();
+}
+
+class _TitleScreenState extends State<TitleScreen> {
+  @override
+  void initState() {
+    super.initState();
+    FullscreenHelper.enableFullscreen();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,38 +31,34 @@ class TitleScreen extends StatelessWidget {
           ),
 
           // 2. Tombol Settings di pojok kanan atas
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 16.0, right: 16.0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F325E).withOpacity(0.85),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.5),
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
-                        blurRadius: 6,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: IconButton(
-                    icon: const Icon(
-                      Icons.settings,
-                      color: Colors.white,
-                      size: 26,
-                    ),
-                    onPressed: () {
-                      // Aksi pengaturan
-                    },
-                  ),
+          Positioned(
+            top: 16,
+            right: 16,
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F325E).withOpacity(0.85),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.5),
+                  width: 1.5,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    blurRadius: 6,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: IconButton(
+                icon: const Icon(
+                  Icons.settings,
+                  color: Colors.white,
+                  size: 26,
+                ),
+                onPressed: () {
+                  // Aksi pengaturan
+                },
               ),
             ),
           ),
@@ -114,26 +122,22 @@ class TitleScreen extends StatelessWidget {
           ),
 
           // 4. Label Versi di pojok kanan bawah
-          const SafeArea(
-            child: Align(
-              alignment: Alignment.bottomRight,
-              child: Padding(
-                padding: EdgeInsets.only(bottom: 12.0, right: 16.0),
-                child: Text(
-                  'v1.0.0',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    shadows: [
-                      Shadow(
-                        color: Colors.black87,
-                        offset: Offset(0, 1),
-                        blurRadius: 2,
-                      ),
-                    ],
+          const Positioned(
+            bottom: 12,
+            right: 16,
+            child: Text(
+              'v1.0.0',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                shadows: [
+                  Shadow(
+                    color: Colors.black87,
+                    offset: Offset(0, 1),
+                    blurRadius: 2,
                   ),
-                ),
+                ],
               ),
             ),
           ),

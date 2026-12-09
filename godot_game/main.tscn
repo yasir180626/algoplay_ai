@@ -1,0 +1,221 @@
+[gd_scene format=3 uid="uid://7uypqkjb08bb"]
+
+[ext_resource type="Script" uid="uid://d3urhsvbdlhb5" path="res://script/player.gd" id="1_ig7tw"]
+[ext_resource type="PackedScene" uid="uid://cxhvths5c5rvn" path="res://assets/characters/player_character.glb" id="2_0xm2m"]
+[ext_resource type="Script" uid="uid://dud4ijr24himw" path="res://script/virtual_joystick.gd" id="3_lquwl"]
+[ext_resource type="Texture2D" uid="uid://co6123qlk27r5" path="res://icon.svg" id="4_7mycd"]
+[ext_resource type="Script" uid="uid://b68wgpxe81cq2" path="res://script/quest_trigger.gd" id="5_272bh"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0xm2m"]
+albedo_color = Color(0.23137255, 0.47843137, 0.24313726, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4chmk"]
+material = SubResource("StandardMaterial3D_0xm2m")
+size = Vector3(50, 1, 50)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xpej1"]
+size = Vector3(50, 1, 50)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_4u2c4"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_4chmk"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_vljxp"]
+
+[sub_resource type="Sky" id="Sky_x33fi"]
+sky_material = SubResource("ProceduralSkyMaterial_vljxp")
+
+[sub_resource type="Environment" id="Environment_4chmk"]
+background_mode = 2
+sky = SubResource("Sky_x33fi")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x33fi"]
+albedo_color = Color(0, 0.32156864, 1, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_4chmk"]
+material = SubResource("StandardMaterial3D_x33fi")
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_4chmk"]
+radius = 2.5
+
+[node name="Main" type="Node3D" unique_id=748369296]
+
+[node name="Ground" type="StaticBody3D" parent="." unique_id=1109751436]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground" unique_id=370113675]
+mesh = SubResource("BoxMesh_4chmk")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=1139373888]
+shape = SubResource("BoxShape3D_xpej1")
+
+[node name="Player" type="CharacterBody3D" parent="." unique_id=2129940786]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+rotation_order = 0
+script = ExtResource("1_ig7tw")
+
+[node name="player_character" parent="Player" unique_id=3544361 instance=ExtResource("2_0xm2m")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.9, 0)
+
+[node name="Armature_001" parent="Player/player_character" index="1" unique_id=1428345226]
+visible = false
+
+[node name="Armature_002" parent="Player/player_character" index="2" unique_id=732277237]
+visible = false
+
+[node name="Armature_003" parent="Player/player_character" index="3" unique_id=1511544363]
+visible = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player" unique_id=127015619]
+shape = SubResource("CapsuleShape3D_4u2c4")
+
+[node name="SpringArm3D" type="SpringArm3D" parent="Player" unique_id=1439198170]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+spring_length = 4.5
+
+[node name="Camera3D" type="Camera3D" parent="Player/SpringArm3D" unique_id=1250140176]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Player" unique_id=1147966372]
+visible = false
+mesh = SubResource("CapsuleMesh_4chmk")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1028904858]
+transform = Transform3D(0.8660254, 0.35355338, -0.35355338, 0, 0.70710677, 0.70710677, 0.5, -0.6123724, 0.6123724, 0, 5, 0)
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2024240446]
+environment = SubResource("Environment_4chmk")
+
+[node name="Tree_01" type="StaticBody3D" parent="." unique_id=1703499840]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Tree_01" unique_id=662279966]
+
+[node name="Batang" type="MeshInstance3D" parent="Tree_01" unique_id=195832080]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=293739885]
+
+[node name="InteractPrompt" type="Label" parent="CanvasLayer" unique_id=2140739592]
+offset_left = 399.0
+offset_top = 616.0
+offset_right = 654.0
+offset_bottom = 639.0
+text = "Tekan [E] untuk Mulai Tantangan"
+horizontal_alignment = 1
+
+[node name="StatsLabel" type="Label" parent="CanvasLayer" unique_id=1466773906]
+offset_right = 40.0
+offset_bottom = 23.0
+text = "XP: 0 | Quest Selesai: 0"
+
+[node name="TouchControls" type="Control" parent="CanvasLayer" unique_id=883281244]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="VirtualJoystick" type="Control" parent="CanvasLayer/TouchControls" unique_id=2091063531]
+custom_minimum_size = Vector2(180, 180)
+anchors_preset = 0
+offset_top = 448.0
+offset_right = 180.0
+offset_bottom = 628.0
+script = ExtResource("3_lquwl")
+
+[node name="Base" type="ColorRect" parent="CanvasLayer/TouchControls/VirtualJoystick" unique_id=1857004897]
+layout_mode = 0
+offset_right = 180.0
+offset_bottom = 180.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.2509804)
+
+[node name="Knob" type="ColorRect" parent="CanvasLayer/TouchControls/VirtualJoystick" unique_id=692112145]
+layout_mode = 0
+offset_left = 55.0
+offset_top = 55.0
+offset_right = 125.0
+offset_bottom = 125.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.8)
+
+[node name="BtnJump" type="TouchScreenButton" parent="CanvasLayer/TouchControls" unique_id=1130911135]
+position = Vector2(866, 326)
+texture_normal = ExtResource("4_7mycd")
+action = "jump"
+
+[node name="BtnRun" type="TouchScreenButton" parent="CanvasLayer/TouchControls" unique_id=1165359391]
+position = Vector2(740, 465)
+texture_normal = ExtResource("4_7mycd")
+action = "run"
+
+[node name="BtnInteract" type="TouchScreenButton" parent="CanvasLayer/TouchControls" unique_id=1703984973]
+position = Vector2(989, 470)
+texture_normal = ExtResource("4_7mycd")
+action = "interact"
+
+[node name="QuizPanel" type="Panel" parent="CanvasLayer" unique_id=1798819848]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -275.0
+offset_top = -180.0
+offset_right = 275.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+metadata/_edit_use_anchors_ = true
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CanvasLayer/QuizPanel" unique_id=873505205]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="CanvasLayer/QuizPanel/VBoxContainer" unique_id=1291624544]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CanvasLayer/QuizPanel/VBoxContainer/MarginContainer" unique_id=1073004078]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="CanvasLayer/QuizPanel/VBoxContainer/MarginContainer/VBoxContainer" unique_id=1564320986]
+layout_mode = 2
+
+[node name="QuestionLabel" type="Label" parent="CanvasLayer/QuizPanel/VBoxContainer/MarginContainer/VBoxContainer" unique_id=1353912719]
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="OptionA" type="Button" parent="CanvasLayer/QuizPanel/VBoxContainer/MarginContainer/VBoxContainer" unique_id=748327352]
+layout_mode = 2
+
+[node name="OptionB" type="Button" parent="CanvasLayer/QuizPanel/VBoxContainer/MarginContainer/VBoxContainer" unique_id=1283636740]
+layout_mode = 2
+
+[node name="OptionC" type="Button" parent="CanvasLayer/QuizPanel/VBoxContainer/MarginContainer/VBoxContainer" unique_id=386360412]
+layout_mode = 2
+
+[node name="FeedbackLabel" type="Label" parent="CanvasLayer/QuizPanel/VBoxContainer/MarginContainer/VBoxContainer" unique_id=412724138]
+layout_mode = 2
+
+[node name="QuestTrigger" type="Area3D" parent="." unique_id=1583215598]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -6)
+script = ExtResource("5_272bh")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="QuestTrigger" unique_id=1654813601]
+mesh = SubResource("CylinderMesh_4chmk")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="QuestTrigger" unique_id=1376227746]
+shape = SubResource("SphereShape3D_4chmk")
+
+[editable path="Player/player_character"]

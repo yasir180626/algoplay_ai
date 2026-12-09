@@ -52,42 +52,53 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: SizedBox.expand(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
+      backgroundColor: const Color(0xFF071426),
+      resizeToAvoidBottomInset: true,
+      body: Stack(
+        children: [
+          // Gambar Latar Memenuhi Seluruh Layar Landscape
+          Positioned.fill(
+            child: Image.asset(
+              'assets/backgrounds/02_login.png',
+              fit: BoxFit.cover,
+            ),
+          ),
 
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  'assets/backgrounds/02_login.png',
-                  fit: BoxFit.cover,
-                ),
-                Align(
-                  alignment: width >= 700
-                      ? Alignment.centerRight
-                      : Alignment.center,
+          // Area Form Login di Sisi Kanan (Landscape UI)
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+
+                return Align(
+                  alignment: Alignment.centerRight,
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: width >= 700 ? width * 0.06 : 16,
-                      vertical: 24,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: EdgeInsets.only(
+                      right: width * 0.05,
+                      left: 16.0,
+                      top: 12.0,
+                      bottom: 12.0,
                     ),
                     child: Container(
-                      width: width >= 700 ? 430 : width - 32,
-                      padding: const EdgeInsets.all(28),
+                      width: width > 700 ? 390 : width * 0.48,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20.0,
+                        vertical: 16.0,
+                      ),
                       decoration: BoxDecoration(
-                        color: const Color(0xE6101D35),
-                        borderRadius: BorderRadius.circular(20),
+                        color: const Color(0xEC101D35),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: Colors.cyanAccent.withValues(alpha: 0.8),
+                          color: Colors.cyanAccent.withOpacity(0.7),
+                          width: 1.2,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.35),
-                            blurRadius: 24,
-                            offset: const Offset(0, 12),
+                            color: Colors.black.withOpacity(0.5),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
                           ),
                         ],
                       ),
@@ -99,55 +110,69 @@ class _LoginScreenState extends State<LoginScreen> {
                             'MASUK KE AKUN',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 24,
+                              fontSize: 18,
                               fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 2),
                           const Text(
                             'Lanjutkan petualangan belajarmu.',
-                            style: TextStyle(color: Colors.white70),
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
                           ),
-                          const SizedBox(height: 28),
+                          const SizedBox(height: 10),
                           TextField(
                             controller: usernameController,
-                            style: const TextStyle(color: Colors.white),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                            ),
                             decoration: _inputDecoration(
                               label: 'Nama pengguna',
                               icon: Icons.person_outline,
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 8),
                           TextField(
                             controller: passwordController,
                             obscureText: obscurePassword,
-                            style: const TextStyle(color: Colors.white),
-                            decoration:
-                                _inputDecoration(
-                                  label: 'Password',
-                                  icon: Icons.lock_outline,
-                                ).copyWith(
-                                  suffixIcon: IconButton(
-                                    tooltip: obscurePassword
-                                        ? 'Tampilkan password'
-                                        : 'Sembunyikan password',
-                                    onPressed: () {
-                                      setState(() {
-                                        obscurePassword = !obscurePassword;
-                                      });
-                                    },
-                                    icon: Icon(
-                                      obscurePassword
-                                          ? Icons.visibility
-                                          : Icons.visibility_off,
-                                      color: Colors.white70,
-                                    ),
-                                  ),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                            ),
+                            decoration: _inputDecoration(
+                              label: 'Password',
+                              icon: Icons.lock_outline,
+                            ).copyWith(
+                              suffixIcon: IconButton(
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                onPressed: () {
+                                  setState(() {
+                                    obscurePassword = !obscurePassword;
+                                  });
+                                },
+                                icon: Icon(
+                                  obscurePassword
+                                      ? Icons.visibility
+                                      : Icons.visibility_off,
+                                  color: Colors.white70,
+                                  size: 18,
                                 ),
+                              ),
+                            ),
                           ),
                           Align(
                             alignment: Alignment.centerRight,
                             child: TextButton(
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: const Size(0, 26),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
                               onPressed: () {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
@@ -157,40 +182,48 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 );
                               },
-                              child: const Text('Lupa password?'),
+                              child: const Text(
+                                'Lupa password?',
+                                style: TextStyle(fontSize: 12),
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           SizedBox(
-                            height: 52,
+                            height: 40,
                             child: ElevatedButton(
                               onPressed: _login,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.cyanAccent,
                                 foregroundColor: const Color(0xFF071426),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
                                 textStyle: const TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 16,
+                                  fontSize: 14,
                                 ),
                               ),
                               child: const Text('MASUK'),
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 8),
                           SocialAuthOptions(
                             onProviderSelected: _showProviderMessage,
                           ),
-                          const SizedBox(height: 16),
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            crossAxisAlignment: WrapCrossAlignment.center,
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               const Text(
-                                'Belum punya akun?',
-                                style: TextStyle(color: Colors.white70),
+                                'Belum punya akun? ',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
                               ),
-                              TextButton(
-                                onPressed: () {
+                              GestureDetector(
+                                onTap: () {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -198,7 +231,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   );
                                 },
-                                child: const Text('Daftar'),
+                                child: const Text(
+                                  'Daftar',
+                                  style: TextStyle(
+                                    color: Colors.cyanAccent,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -206,11 +246,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                ),
-              ],
-            );
-          },
-        ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -221,17 +261,22 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: Colors.white70),
-      prefixIcon: Icon(icon, color: Colors.cyanAccent),
+      labelStyle: const TextStyle(color: Colors.white70, fontSize: 12),
+      prefixIcon: Icon(icon, color: Colors.cyanAccent, size: 18),
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(
+        vertical: 10,
+        horizontal: 10,
+      ),
       filled: true,
-      fillColor: Colors.white.withValues(alpha: 0.08),
+      fillColor: Colors.white.withOpacity(0.08),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Colors.cyanAccent, width: 2),
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: Colors.cyanAccent, width: 1.5),
       ),
     );
   }

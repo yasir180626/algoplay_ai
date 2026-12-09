@@ -1,10 +1,14 @@
+import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:flutter/material.dart';
 
-import 'character_screen.dart';
+import '../utils/fullscreen_helper.dart';
+import 'character/character_screen.dart';
 import 'map_screen.dart';
 import 'achievement_screen.dart';
-import 'ai_tutor_screen.dart';
-import '../widgets/interactive_game_character.dart';
+import 'ai tutor/EmoAiScreen.dart';
+import 'profil/profile_screen.dart';
+import 'ai tutor/emo_state.dart';
+import '../widgets/animated_emo_character.dart';
 
 class MainMenuScreen extends StatefulWidget {
   const MainMenuScreen({super.key});
@@ -17,12 +21,15 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   @override
   void initState() {
     super.initState();
+    FullscreenHelper.enableFullscreen();
     loadSelectedCharacter();
+    loadSelectedEmo();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFF071426),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -31,253 +38,321 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           // =====================================================
           Image.asset('assets/backgrounds/05_main_menu.png', fit: BoxFit.cover),
 
-          // Sedikit overlay agar UI lebih mudah dibaca
+          // Overlay Gradien agar UI lebih kontras
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Colors.black.withOpacity(0.20),
+                  Colors.black.withOpacity(0.25),
                   Colors.transparent,
-                  Colors.black.withOpacity(0.35),
+                  Colors.black.withOpacity(0.40),
                 ],
               ),
             ),
           ),
 
-          // =====================================================
-          // UI
-          // =====================================================
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final width = constraints.maxWidth;
-                final height = constraints.maxHeight;
+                   // =====================================================
+                   // UI RESPONSIF
+                   // =====================================================
+                   LayoutBuilder(
+                     builder: (context, constraints) {
+                       final width = constraints.maxWidth;
+                       final height = constraints.maxHeight;
+
+                       // Breakpoint khusus HP Lanskap
+                       final isShort = height < 380; // HP lanskap berlayar pendek
+                       final isCompactWidth =
+                           width < 650; // HP lanskap dengan aspect ratio sempit
+
+                       // Ukuran dinamis berbasis tinggi & lebar layar
+                       final playerInfoWidth = isCompactWidth ? width * 0.38 : 200.0;
+                       final logoWidth = isShort
+                           ? 140.0
+                           : (isCompactWidth ? 170.0 : 210.0);
+                       final bottomBarHeight = isShort ? 46.0 : 54.0;
 
                 return Stack(
                   children: [
-                    // =================================================
-                    // PLAYER INFO - KIRI ATAS
-                    // =================================================
+                    // 1. TOP LEFT - PLAYER INFO
                     Positioned(
-                      left: width * 0.025,
-                      top: height * 0.025,
-                      child: _playerInfo(),
+                      left: 12,
+                      top: 10,
+                      child: _playerInfo(
+                        context,
+                        width: playerInfoWidth,
+                        isShort: isShort,
+                      ),
                     ),
 
-                    // =================================================
-                    // TOP RIGHT - COIN / STREAK / SETTINGS
-                    // =================================================
+                    // 2. TOP RIGHT - STATUS BOXES & SETTINGS
                     Positioned(
-                      right: width * 0.025,
-                      top: height * 0.025,
+                      right: 12,
+                      top: 10,
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           _statusBox(
                             icon: Icons.star_rounded,
                             value: '120',
                             color: const Color(0xFFFFD43B),
+                            isShort: isShort,
                           ),
-
-                          const SizedBox(width: 10),
-
+                          SizedBox(width: isShort ? 4 : 8),
                           _statusBox(
                             icon: Icons.local_fire_department_rounded,
                             value: '4',
                             color: const Color(0xFFFF8A24),
+                            isShort: isShort,
                           ),
-
-                          const SizedBox(width: 10),
-
-                          _settingsButton(context),
+                          SizedBox(width: isShort ? 4 : 8),
+                          _settingsButton(context, isShort: isShort),
                         ],
                       ),
                     ),
 
-                    // =================================================
-                    // LOGO / TITLE
-                    // =================================================
+                    // 3. CENTER - LOGO
                     Positioned(
-                      top: height * 0.08,
+                      top: isShort ? 8 : 12,
                       left: 0,
                       right: 0,
-                      child: Center(child: _gameLogo()),
+                      child: Center(child: _gameLogo(width: logoWidth)),
                     ),
 
-                    // KARAKTER PILIHAN DI TENGAH LAYAR
+                    // 4. CENTER - KARAKTER UTAMA PEMAIN
                     Positioned(
-                      left: width * 0.30,
-                      right: width * 0.30,
-                      top: height * 0.22,
-                      bottom: height * 0.21,
-                      child: ValueListenableBuilder<String?>(
-                        valueListenable: selectedCharacterAsset,
-                        builder: (context, characterPath, child) {
-                          if (characterPath == null) {
-                            return const SizedBox.shrink();
-                          }
-
-                          return InteractiveGameCharacter(
-                            key: ValueKey(characterPath),
-                            imagePath: characterPath,
-                          );
-                        },
+                      left: width * 0.28,
+                      right: width * 0.28,
+                      top: isShort ? height * 0.18 : height * 0.20,
+                      bottom: isShort
+                          ? bottomBarHeight + 12
+                          : bottomBarHeight + 20,
+                      child: Center(
+                        child: ValueListenableBuilder<String?>(
+                          valueListenable: selectedCharacterAsset,
+                          builder: (context, characterPath, child) {
+                            final modelSrc = (characterPath != null &&
+                                    characterPath.endsWith('.glb'))
+                                ? characterPath
+                                : 'assets/characters/milo.glb';
+                            return SizedBox(
+                              width: 280,
+                              height: 360,
+                              child: ModelViewer(
+                                key: ValueKey(modelSrc),
+                                src: modelSrc,
+                                alt: modelSrc.contains('timo')
+                                    ? 'Karakter 3D Timo'
+                                    : 'Karakter 3D Milo',
+                                autoRotate: false,
+                                cameraControls: true,
+                                disableZoom: true,
+                                backgroundColor: Colors.transparent,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
 
-
-                    // =================================================
-                    // MISSION PANEL
-                    // =================================================
+                    // 5. KARAKTER EMO AI (BERDIRI MANDIRI DI KANAN)
                     Positioned(
-                      right: width * 0.045,
-                      top: height * 0.34,
-                      child: _missionPanel(context),
+                      left: width * 0.52,
+                      right: width * 0.24,
+                      top: isShort ? height * 0.28 : height * 0.30,
+                      bottom: isShort
+                          ? bottomBarHeight + 20
+                          : bottomBarHeight + 28,
+                      child: Center(
+                        child: ValueListenableBuilder<Map<String, dynamic>?>(
+                          valueListenable: selectedEmoCharacter,
+                          builder: (context, emo, child) {
+                            final currentEmo = emo ?? emoCharacterList.first;
+
+                            return AnimatedEmoCharacter(
+                              key: ValueKey(currentEmo['id']),
+                              imageAsset: currentEmo['imageAsset'] as String,
+                              color: currentEmo['color'] as Color,
+                              fallbackIcon: currentEmo['icon'] as IconData,
+                              size: (height * 0.25)
+                                  .clamp(90.0, isShort ? 120.0 : 170.0)
+                                  .toDouble(),
+                            );
+                          },
+                        ),
+                      ),
                     ),
 
-                    // =================================================
-                    // BOTTOM MENU
-                    // =================================================
+                    // 6. MID RIGHT - MISSION PANEL
                     Positioned(
-                      left: width * 0.035,
-                      right: width * 0.035,
-                      bottom: height * 0.025,
-                      child: _bottomMenu(context),
+                      right: 12,
+                      top: isShort ? height * 0.28 : height * 0.25,
+                      child: _missionPanel(
+                        context,
+                        width: isShort ? 140 : 165,
+                        isShort: isShort,
+                      ),
+                    ),
+
+                    // 7. BOTTOM MENU BAR
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: isShort ? 6 : 12,
+                      child: _bottomMenu(
+                        context,
+                        isShort: isShort,
+                        height: bottomBarHeight,
+                      ),
                     ),
                   ],
                 );
               },
             ),
-          ),
         ],
       ),
     );
   }
 
   // ===========================================================
-  // PLAYER INFO
+  // PLAYER INFO WIDGET
   // ===========================================================
+  Widget _playerInfo(
+    BuildContext context, {
+    required double width,
+    required bool isShort,
+  }) {
+    final avatarSize = isShort ? 32.0 : 40.0;
 
-  Widget _playerInfo() {
-    return Container(
-      width: 205,
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: const Color(0xFF082A50).withOpacity(0.92),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFF0879C9), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.35),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ProfileScreen()),
+          );
+        },
+        child: Container(
+          width: width,
+          padding: EdgeInsets.all(isShort ? 5 : 7),
+          decoration: BoxDecoration(
+            color: const Color(0xFF082A50).withOpacity(0.92),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF0879C9), width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.30),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // Avatar
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0xFF163C69),
-              border: Border.all(color: const Color(0xFFFFD43B), width: 2),
-            ),
-            child: const Icon(Icons.person, color: Colors.white, size: 30),
-          ),
-
-          const SizedBox(width: 9),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Yasir',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
+          child: Row(
+            children: [
+              // Avatar
+              Container(
+                width: avatarSize,
+                height: avatarSize,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF163C69),
+                  border: Border.all(
+                    color: const Color(0xFFFFD43B),
+                    width: 1.5,
                   ),
                 ),
-
-                const SizedBox(height: 2),
-
-                const Text(
-                  'Lv. 2 Coder',
-                  style: TextStyle(color: Colors.white70, fontSize: 10),
+                child: Icon(
+                  Icons.person,
+                  color: Colors.white,
+                  size: isShort ? 20 : 24,
                 ),
+              ),
+              const SizedBox(width: 7),
 
-                const SizedBox(height: 5),
-
-                // XP BAR
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.4),
+              // Detail Info
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Yasir',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: isShort ? 12 : 13,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                    child: FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: 0.65,
+                    Text(
+                      'Lv. 2 Coder',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: isShort ? 8.5 : 9.5,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    // Progress XP
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
                       child: Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [Color(0xFF00D9FF), Color(0xFF35D07F)],
+                        height: isShort ? 4 : 5,
+                        color: Colors.black.withOpacity(0.4),
+                        child: FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: 0.65,
+                          child: Container(
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [Color(0xFF00D9FF), Color(0xFF35D07F)],
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-
-                const SizedBox(height: 2),
-
-                const Text(
-                  '65 / 100 XP',
-                  style: TextStyle(color: Colors.white70, fontSize: 8),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   // ===========================================================
-  // STATUS BOX
+  // STATUS BOX WIDGET
   // ===========================================================
-
   Widget _statusBox({
     required IconData icon,
     required String value,
     required Color color,
+    required bool isShort,
   }) {
     return Container(
-      height: 38,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      height: isShort ? 30 : 34,
+      padding: EdgeInsets.symmetric(horizontal: isShort ? 6 : 9),
       decoration: BoxDecoration(
         color: const Color(0xFF082A50).withOpacity(0.92),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withOpacity(0.20)),
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: color, size: 21),
-
-          const SizedBox(width: 5),
-
+          Icon(icon, color: color, size: isShort ? 16 : 18),
+          const SizedBox(width: 4),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
-              fontSize: 13,
+              fontSize: isShort ? 11 : 12,
             ),
           ),
         ],
@@ -286,13 +361,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   }
 
   // ===========================================================
-  // SETTINGS
+  // SETTINGS BUTTON
   // ===========================================================
-
-  Widget _settingsButton(BuildContext context) {
+  Widget _settingsButton(BuildContext context, {required bool isShort}) {
+    final size = isShort ? 30.0 : 34.0;
     return Container(
-      width: 40,
-      height: 40,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: const Color(0xFF082A50).withOpacity(0.95),
@@ -300,7 +375,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       ),
       child: IconButton(
         padding: EdgeInsets.zero,
-        icon: const Icon(Icons.settings_rounded, color: Colors.white, size: 22),
+        icon: Icon(
+          Icons.settings_rounded,
+          color: Colors.white,
+          size: isShort ? 16 : 18,
+        ),
         onPressed: () {
           _showComingSoon(context, 'Pengaturan');
         },
@@ -309,61 +388,65 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   }
 
   // ===========================================================
-  // GAME LOGO
+  // GAME LOGO WIDGET
   // ===========================================================
-
-  Widget _gameLogo() {
+  Widget _gameLogo({double width = 200}) {
     return Image.asset(
       'assets/backgrounds/04_logo.png',
-      width: 200,
+      width: width,
       fit: BoxFit.contain,
     );
   }
 
   // ===========================================================
-  // MISSION PANEL
+  // MISSION PANEL WIDGET
   // ===========================================================
-
-  Widget _missionPanel(BuildContext context) {
+  Widget _missionPanel(
+    BuildContext context, {
+    required double width,
+    required bool isShort,
+  }) {
     return Container(
-      width: 170,
-      padding: const EdgeInsets.all(12),
+      width: width,
+      padding: EdgeInsets.all(isShort ? 8 : 10),
       decoration: BoxDecoration(
         color: const Color(0xFF082A50).withOpacity(0.93),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF1D7CC5), width: 1.5),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF1D7CC5), width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.35),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
+            color: Colors.black.withOpacity(0.30),
+            blurRadius: 6,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Lanjutkan Misi',
-            style: TextStyle(color: Colors.white70, fontSize: 10),
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: isShort ? 8.5 : 9.5,
+            ),
           ),
-
-          const SizedBox(height: 3),
-
-          const Text(
-            'di Beginner Forest',
+          const SizedBox(height: 2),
+          Text(
+            'Beginner Forest',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: Colors.white,
-              fontSize: 14,
+              fontSize: isShort ? 11.5 : 13,
               fontWeight: FontWeight.bold,
             ),
           ),
-
-          const SizedBox(height: 10),
-
+          SizedBox(height: isShort ? 6 : 8),
           SizedBox(
             width: double.infinity,
-            height: 36,
+            height: isShort ? 28 : 32,
             child: ElevatedButton(
               onPressed: () {
                 Navigator.push(
@@ -374,14 +457,18 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFFFC928),
                 foregroundColor: const Color(0xFF082A50),
+                padding: EdgeInsets.zero,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(7),
                 ),
-                elevation: 3,
+                elevation: 2,
               ),
-              child: const Text(
+              child: Text(
                 'PLAY',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+                style: TextStyle(
+                  fontSize: isShort ? 11 : 12,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
           ),
@@ -391,125 +478,124 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   }
 
   // ===========================================================
-  // BOTTOM MENU
+  // BOTTOM MENU WIDGET
   // ===========================================================
-
-  Widget _bottomMenu(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _bottomButton(
-            icon: Icons.person_rounded,
-            title: 'Character',
-            color: const Color(0xFF35D07F),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const CharacterScreen()),
-              );
-            },
-          ),
-        ),
-
-        const SizedBox(width: 8),
-
-        Expanded(
-          child: _bottomButton(
-            icon: Icons.map_rounded,
-            title: 'World Map',
-            color: const Color(0xFF00D9FF),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const MapScreen()),
-              );
-            },
-          ),
-        ),
-
-        const SizedBox(width: 8),
-
-        Expanded(
-          child: _bottomButton(
-            icon: Icons.emoji_events_rounded,
-            title: 'Achievement',
-            color: const Color(0xFFFFD43B),
-            onTap: () {
+  Widget _bottomMenu(
+    BuildContext context, {
+    required bool isShort,
+    required double height,
+  }) {
+    return SizedBox(
+      height: height,
+      child: Row(
+        children: [
+          Expanded(
+            child: _bottomButton(
+              icon: Icons.person_rounded,
+              title: isShort ? 'Karakter' : 'Character',
+              color: const Color(0xFF35D07F),
+              isShort: isShort,
+              onTap: () {
                 Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const AchievementScreen(),
-                ),
-              );
-            },
+                  context,
+                  MaterialPageRoute(builder: (_) => const CharacterScreen()),
+                );
+              },
+            ),
           ),
-        ),
-
-        const SizedBox(width: 8),
-
-        Expanded(
-          child: _bottomButton(
-            icon: Icons.smart_toy_rounded,
-            title: 'AI Tutor',
-            color: const Color(0xFF8B5CF6),
-            onTap: () {
-               Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const AiTutorScreen(),
-                ),
-              );
-            },
+          const SizedBox(width: 6),
+          Expanded(
+            child: _bottomButton(
+              icon: Icons.map_rounded,
+              title: isShort ? 'Peta' : 'World Map',
+              color: const Color(0xFF00D9FF),
+              isShort: isShort,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const MapScreen()),
+                );
+              },
+            ),
           ),
-        ),
-      ],
+          const SizedBox(width: 6),
+          Expanded(
+            child: _bottomButton(
+              icon: Icons.emoji_events_rounded,
+              title: isShort ? 'Lencana' : 'Achievement',
+              color: const Color(0xFFFFD43B),
+              isShort: isShort,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AchievementScreen()),
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: _bottomButton(
+              icon: Icons.smart_toy_rounded,
+              title: 'AI Tutor',
+              color: const Color(0xFF8B5CF6),
+              isShort: isShort,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const EmoAiScreen()),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   // ===========================================================
-  // BOTTOM BUTTON
+  // BOTTOM BUTTON WIDGET
   // ===========================================================
-
   Widget _bottomButton({
     required IconData icon,
     required String title,
     required Color color,
     required VoidCallback onTap,
+    required bool isShort,
   }) {
-    return SizedBox(
-      height: 58,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(13),
-          onTap: onTap,
-          child: Ink(
-            decoration: BoxDecoration(
-              color: const Color(0xFF082A50).withOpacity(0.94),
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(color: color.withOpacity(0.65), width: 1.2),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.30),
-                  blurRadius: 6,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: const Color(0xFF082A50).withOpacity(0.94),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: color.withOpacity(0.65), width: 1.1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.25),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4.0),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, color: color, size: 26),
-
-                const SizedBox(width: 8),
-
+                Icon(icon, color: color, size: isShort ? 18 : 22),
+                const SizedBox(width: 5),
                 Flexible(
                   child: Text(
                     title,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Colors.white,
-                      fontSize: 12,
+                      fontSize: isShort ? 10 : 11.5,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -523,9 +609,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   }
 
   // ===========================================================
-  // COMING SOON
+  // COMING SOON SNACKBAR
   // ===========================================================
-
   void _showComingSoon(BuildContext context, String feature) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
