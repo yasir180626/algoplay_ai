@@ -1,6 +1,7 @@
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:flutter/material.dart';
 
+import '../services/character_state.dart';
 import '../utils/fullscreen_helper.dart';
 import 'character/character_screen.dart';
 import 'map_screen.dart';
@@ -8,6 +9,7 @@ import 'achievement_screen.dart';
 import 'ai tutor/EmoAiScreen.dart';
 import 'profil/profile_screen.dart';
 import 'ai tutor/emo_state.dart';
+import 'unity_game_screen.dart';
 import '../widgets/animated_emo_character.dart';
 
 class MainMenuScreen extends StatefulWidget {
@@ -22,6 +24,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   void initState() {
     super.initState();
     FullscreenHelper.enableFullscreen();
+    CharacterStateService.load();
     loadSelectedCharacter();
     loadSelectedEmo();
   }
@@ -120,7 +123,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                       child: Center(child: _gameLogo(width: logoWidth)),
                     ),
 
-                    // 4. CENTER - KARAKTER UTAMA PEMAIN
+                    // 4. CENTER - KARAKTER UTAMA PEMAIN (3D ModelViewer)
                     Positioned(
                       left: width * 0.28,
                       right: width * 0.28,
@@ -129,22 +132,21 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           ? bottomBarHeight + 12
                           : bottomBarHeight + 20,
                       child: Center(
-                        child: ValueListenableBuilder<String?>(
-                          valueListenable: selectedCharacterAsset,
-                          builder: (context, characterPath, child) {
-                            final modelSrc = (characterPath != null &&
-                                    characterPath.endsWith('.glb'))
-                                ? characterPath
-                                : 'assets/characters/milo.glb';
+                        child: ValueListenableBuilder<String>(
+                          valueListenable:
+                              CharacterStateService.selectedCharacterName,
+                          builder: (context, characterName, child) {
+                            final modelSrc =
+                                CharacterStateService.modelAssetFor(
+                              characterName,
+                            );
                             return SizedBox(
                               width: 280,
                               height: 360,
                               child: ModelViewer(
                                 key: ValueKey(modelSrc),
                                 src: modelSrc,
-                                alt: modelSrc.contains('timo')
-                                    ? 'Karakter 3D Timo'
-                                    : 'Karakter 3D Milo',
+                                alt: 'Karakter 3D $characterName',
                                 autoRotate: false,
                                 cameraControls: true,
                                 disableZoom: true,
@@ -449,9 +451,15 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
             height: isShort ? 28 : 32,
             child: ElevatedButton(
               onPressed: () {
+                final selectedCharacter =
+                    CharacterStateService.selectedCharacterName.value;
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const MapScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => UnityGameScreen(
+                      selectedCharacter: selectedCharacter,
+                    ),
+                  ),
                 );
               },
               style: ElevatedButton.styleFrom(
@@ -490,15 +498,38 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       child: Row(
         children: [
           Expanded(
-            child: _bottomButton(
-              icon: Icons.person_rounded,
-              title: isShort ? 'Karakter' : 'Character',
-              color: const Color(0xFF35D07F),
-              isShort: isShort,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const CharacterScreen()),
+            child: ValueListenableBuilder<String>(
+              valueListenable: CharacterStateService.selectedCharacterName,
+              builder: (context, characterName, _) {
+                return _bottomButton(
+                  icon: Icons.person_rounded,
+                  title: isShort
+                      ? characterName
+                      : 'Character ($characterName)',
+                  color: const Color(0xFF35D07F),
+                  isShort: isShort,
+                  onTap: () async {
+                    final nextCharacter =
+                        await CharacterStateService.toggleCharacter();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text('Karakter aktif: $nextCharacter'),
+                          behavior: SnackBarBehavior.floating,
+                          duration: const Duration(seconds: 1),
+                        ),
+                      );
+                  },
+                  onLongPress: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const CharacterScreen(),
+                      ),
+                    );
+                  },
                 );
               },
             ),
@@ -561,6 +592,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     required String title,
     required Color color,
     required VoidCallback onTap,
+    VoidCallback? onLongPress,
     required bool isShort,
   }) {
     return Material(
@@ -568,6 +600,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Ink(
           decoration: BoxDecoration(
             color: const Color(0xFF082A50).withOpacity(0.94),

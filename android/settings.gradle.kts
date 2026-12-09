@@ -24,3 +24,13 @@ plugins {
 }
 
 include(":app")
+
+// Otomatis aktif ketika folder android/unityLibrary hasil Export Unity 6 tersedia
+val unityLibraryDir = file("unityLibrary")
+if (unityLibraryDir.exists()) {
+    include(":unityLibrary")
+    val xrManifestDir = file("unityLibrary/xrmanifest.androidlib")
+    if (xrManifestDir.exists()) {
+        include(":unityLibrary:xrmanifest.androidlib")
+    }
+}

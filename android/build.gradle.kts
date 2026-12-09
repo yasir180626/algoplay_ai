@@ -2,6 +2,12 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        val unityLibsDir = file("${rootDir}/unityLibrary/libs")
+        if (unityLibsDir.exists()) {
+            flatDir {
+                dirs(unityLibsDir)
+            }
+        }
     }
 }
 
