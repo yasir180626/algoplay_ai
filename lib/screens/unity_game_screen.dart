@@ -291,7 +291,7 @@ class _UnityGameScreenState extends State<UnityGameScreen> {
                           color: const Color(0xD9081A33),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: const Color(0xFF00E5FF).withOpacity(0.75),
+                            color: const Color(0xFF00E5FF).withValues(alpha: 0.75),
                           ),
                         ),
                         child: const Row(
