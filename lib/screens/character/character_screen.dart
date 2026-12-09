@@ -88,6 +88,7 @@ class _CharacterScreenState extends State<CharacterScreen>
       audioSfx: 'audio/sfx/character_male.mp3',
       description:
           'Programmer muda dengan hoodie biru bersemangat tinggi memecahkan teka-teki logika.',
+      isLocked: false,
       skills: [
         {'type': 'xp', 'label': '+5% XP Gain'},
         {'type': 'hp', 'label': '+10 HP'},
@@ -101,6 +102,7 @@ class _CharacterScreenState extends State<CharacterScreen>
       assetPath: 'assets/character/milo.glb',
       audioSfx: 'audio/sfx/character_female.mp3',
       description: 'Pakar penelusuran bug dan optimasi algoritma rekursif.',
+      isLocked: false,
       skills: [
         {'type': 'xp', 'label': '+8% Debug Speed'},
         {'type': 'hp', 'label': '+15 HP'},
@@ -870,7 +872,7 @@ class _CharacterScreenState extends State<CharacterScreen>
         ),
         child: Center(
           child: Text(
-            isLocked ? 'Terkunci ðŸ”’' : 'Pilih',
+            isLocked ? 'Terkunci ðŸ”’' : 'Gunakan Karakter',
             style: TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w900,
@@ -884,7 +886,7 @@ class _CharacterScreenState extends State<CharacterScreen>
   }
 
   // ==========================================
-  // 6. BAR SLOT KARAKTER BAWAH (6 KOTAK + HOME)
+  // 6. BAR PILIHAN KARAKTER BAWAH
   // ==========================================
   Widget _buildBottomSlotBar() {
     return Padding(
@@ -1445,62 +1447,6 @@ class _StoneBalustradePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _StoneBalustradePainter oldDelegate) => false;
-}
-
-// ==========================================
-// FALLBACK AVATAR ROOKIE CODER
-// ==========================================
-class _FallbackHeroAvatarPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-
-    // Kepala / Rambut coklat
-    final hairPaint = Paint()..color = const Color(0xFF5D4037);
-    canvas.drawCircle(Offset(cx, cy - 36), 34, hairPaint);
-
-    // Wajah
-    final skinPaint = Paint()..color = const Color(0xFFFFCC80);
-    canvas.drawCircle(Offset(cx, cy - 30), 26, skinPaint);
-
-    // Mata anime bersinar
-    final eyePaint = Paint()..color = const Color(0xFF0D47A1);
-    canvas.drawCircle(Offset(cx - 9, cy - 30), 4, eyePaint);
-    canvas.drawCircle(Offset(cx + 9, cy - 30), 4, eyePaint);
-
-    // Jaket Hoodie Biru Coder
-    final hoodiePaint = Paint()..color = const Color(0xFF0077D6);
-    final hoodiePath = Path()
-      ..moveTo(cx - 38, cy + 50)
-      ..lineTo(cx - 32, cy - 6)
-      ..lineTo(cx + 32, cy - 6)
-      ..lineTo(cx + 38, cy + 50)
-      ..close();
-    canvas.drawPath(hoodiePath, hoodiePaint);
-
-    // Ikon Coding "</>" di dada hoodie
-    final textPainter = TextPainter(
-      text: const TextSpan(
-        text: '</>',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 16,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 1,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-
-    textPainter.paint(
-      canvas,
-      Offset(cx - textPainter.width / 2, cy + 12),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _FallbackHeroAvatarPainter oldDelegate) => false;
 }
 
 // ==========================================
