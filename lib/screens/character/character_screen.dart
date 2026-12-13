@@ -84,7 +84,7 @@ class _CharacterScreenState extends State<CharacterScreen>
       id: 'rookie_coder',
       name: 'Timo',
       title: 'Rookie Coder',
-      assetPath: 'assets/character/timo.glb',
+      assetPath: 'assets/characters/timo.glb',
       audioSfx: 'audio/sfx/character_male.mp3',
       description:
           'Programmer muda dengan hoodie biru bersemangat tinggi memecahkan teka-teki logika.',
@@ -99,7 +99,7 @@ class _CharacterScreenState extends State<CharacterScreen>
       id: 'cyber_milo',
       name: 'Milo',
       title: 'Logic Specialist',
-      assetPath: 'assets/character/milo.glb',
+      assetPath: 'assets/characters/milo.glb',
       audioSfx: 'audio/sfx/character_female.mp3',
       description: 'Pakar penelusuran bug dan optimasi algoritma rekursif.',
       isLocked: false,
@@ -591,7 +591,7 @@ class _CharacterScreenState extends State<CharacterScreen>
     final selectedCharacter = current.name.toLowerCase();
     return ModelViewer(
       key: ValueKey(selectedCharacter),
-      src: 'assets/character/$selectedCharacter.glb',
+      src: 'assets/characters/$selectedCharacter.glb',
       alt: 'Karakter 3D ${current.name}',
       autoRotate: false,
       cameraControls: true,

@@ -122,7 +122,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                     child: Center(child: _gameLogo(width: logoWidth)),
                   ),
 
-                  // 4. CENTER - KARAKTER UTAMA PEMAIN (3D ModelViewer)
+                 // 4. CENTER - KARAKTER UTAMA PEMAIN (3D ModelViewer)
                   Positioned(
                     left: width * 0.18,
                     right: width * 0.45,
@@ -140,11 +140,18 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             height: 320,
                             child: ModelViewer(
                               key: ValueKey(selectedCharacter),
-                              src: 'assets/character/$selectedCharacter.glb',
+                              src: 'assets/characters/$selectedCharacter.glb',
                               alt: 'Karakter 3D $characterName',
+                              autoPlay: true, // Memutar animasi Breathing Idle secara otomatis
                               autoRotate: false,
                               cameraControls: true,
                               disableZoom: true,
+                              // Menggeser fokus kamera sedikit ke atas agar kaki menapak di lingkaran biru
+                              cameraTarget: '0m 1.05m 0m',
+                              // Membatasi putaran agar karakter hanya berputar ke kiri/kanan (tidak jungkir balik)
+                              cameraOrbit: '0deg 85deg 2.8m',
+                              minCameraOrbit: 'auto 75deg auto',
+                              maxCameraOrbit: 'auto 95deg auto',
                               backgroundColor: Colors.transparent,
                             ),
                           );
