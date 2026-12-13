@@ -20,6 +20,9 @@ dependencies:
   flame_tiled: ^1.18.0
   model_viewer_plus: ^1.10.0
   flutter_embed_unity: ^2.2.1
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
 
 dev_dependencies:
   flutter_test:
