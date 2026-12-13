@@ -56,162 +56,163 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
             ),
           ),
 
-                   // =====================================================
-                   // UI RESPONSIF
-                   // =====================================================
-                   LayoutBuilder(
-                     builder: (context, constraints) {
-                       final width = constraints.maxWidth;
-                       final height = constraints.maxHeight;
+          // =====================================================
+          // UI RESPONSIF
+          // =====================================================
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final height = constraints.maxHeight;
 
-                       // Breakpoint khusus HP Lanskap
-                       final isShort = height < 380; // HP lanskap berlayar pendek
-                       final isCompactWidth =
-                           width < 650; // HP lanskap dengan aspect ratio sempit
+              // Breakpoint khusus HP Lanskap
+              final isShort = height < 380; // HP lanskap berlayar pendek
+              final isCompactWidth =
+                  width < 650; // HP lanskap dengan aspect ratio sempit
 
-                       // Ukuran dinamis berbasis tinggi & lebar layar
-                       final playerInfoWidth = isCompactWidth ? width * 0.38 : 200.0;
-                       final logoWidth = isShort
-                           ? 140.0
-                           : (isCompactWidth ? 170.0 : 210.0);
-                       final bottomBarHeight = isShort ? 46.0 : 54.0;
+              // Ukuran dinamis berbasis tinggi & lebar layar
+              final playerInfoWidth = isCompactWidth ? width * 0.38 : 200.0;
+              final logoWidth =
+                  isShort ? 140.0 : (isCompactWidth ? 170.0 : 210.0);
+              final bottomBarHeight = isShort ? 46.0 : 54.0;
 
-                return Stack(
-                  children: [
-                    // 1. TOP LEFT - PLAYER INFO
-                    Positioned(
-                      left: 12,
-                      top: 10,
-                      child: _playerInfo(
-                        context,
-                        width: playerInfoWidth,
-                        isShort: isShort,
-                      ),
+              return Stack(
+                children: [
+                  // 1. TOP LEFT - PLAYER INFO
+                  Positioned(
+                    left: 12,
+                    top: 10,
+                    child: _playerInfo(
+                      context,
+                      width: playerInfoWidth,
+                      isShort: isShort,
                     ),
+                  ),
 
-                    // 2. TOP RIGHT - STATUS BOXES & SETTINGS
-                    Positioned(
-                      right: 12,
-                      top: 10,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _statusBox(
-                            icon: Icons.star_rounded,
-                            value: '120',
-                            color: const Color(0xFFFFD43B),
-                            isShort: isShort,
-                          ),
-                          SizedBox(width: isShort ? 4 : 8),
-                          _statusBox(
-                            icon: Icons.local_fire_department_rounded,
-                            value: '4',
-                            color: const Color(0xFFFF8A24),
-                            isShort: isShort,
-                          ),
-                          SizedBox(width: isShort ? 4 : 8),
-                          _settingsButton(context, isShort: isShort),
-                        ],
-                      ),
-                    ),
-
-                    // 3. CENTER - LOGO
-                    Positioned(
-                      top: isShort ? 8 : 12,
-                      left: 0,
-                      right: 0,
-                      child: Center(child: _gameLogo(width: logoWidth)),
-                    ),
-
-                    // 4. CENTER - KARAKTER UTAMA PEMAIN (3D ModelViewer)
-                    Positioned(
-                      left: width * 0.28,
-                      right: width * 0.28,
-                      top: isShort ? height * 0.18 : height * 0.20,
-                      bottom: isShort
-                          ? bottomBarHeight + 12
-                          : bottomBarHeight + 20,
-                      child: Center(
-                        child: ValueListenableBuilder<String>(
-                          valueListenable:
-                              CharacterStateService.selectedCharacterName,
-                          builder: (context, characterName, child) {
-                            final modelSrc =
-                                CharacterStateService.modelAssetFor(
-                              characterName,
-                            );
-                            return SizedBox(
-                              width: 280,
-                              height: 360,
-                              child: ModelViewer(
-                                key: ValueKey(modelSrc),
-                                src: modelSrc,
-                                alt: 'Karakter 3D $characterName',
-                                autoRotate: false,
-                                cameraControls: true,
-                                disableZoom: true,
-                                backgroundColor: Colors.transparent,
-                              ),
-                            );
-                          },
+                  // 2. TOP RIGHT - STATUS BOXES & SETTINGS
+                  Positioned(
+                    right: 12,
+                    top: 10,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _statusBox(
+                          icon: Icons.star_rounded,
+                          value: '120',
+                          color: const Color(0xFFFFD43B),
+                          isShort: isShort,
                         ),
-                      ),
-                    ),
-
-                    // 5. KARAKTER EMO AI (BERDIRI MANDIRI DI KANAN)
-                    Positioned(
-                      left: width * 0.52,
-                      right: width * 0.24,
-                      top: isShort ? height * 0.28 : height * 0.30,
-                      bottom: isShort
-                          ? bottomBarHeight + 20
-                          : bottomBarHeight + 28,
-                      child: Center(
-                        child: ValueListenableBuilder<Map<String, dynamic>?>(
-                          valueListenable: selectedEmoCharacter,
-                          builder: (context, emo, child) {
-                            final currentEmo = emo ?? emoCharacterList.first;
-
-                            return AnimatedEmoCharacter(
-                              key: ValueKey(currentEmo['id']),
-                              imageAsset: currentEmo['imageAsset'] as String,
-                              color: currentEmo['color'] as Color,
-                              fallbackIcon: currentEmo['icon'] as IconData,
-                              size: (height * 0.25)
-                                  .clamp(90.0, isShort ? 120.0 : 170.0)
-                                  .toDouble(),
-                            );
-                          },
+                        SizedBox(width: isShort ? 4 : 8),
+                        _statusBox(
+                          icon: Icons.local_fire_department_rounded,
+                          value: '4',
+                          color: const Color(0xFFFF8A24),
+                          isShort: isShort,
                         ),
-                      ),
+                        SizedBox(width: isShort ? 4 : 8),
+                        _settingsButton(context, isShort: isShort),
+                      ],
                     ),
+                  ),
 
-                    // 6. MID RIGHT - MISSION PANEL
-                    Positioned(
-                      right: 12,
-                      top: isShort ? height * 0.28 : height * 0.25,
-                      child: _missionPanel(
-                        context,
-                        width: isShort ? 140 : 165,
-                        isShort: isShort,
-                      ),
-                    ),
+                  // 3. CENTER - LOGO
+                  Positioned(
+                    top: isShort ? 8 : 12,
+                    left: 0,
+                    right: 0,
+                    child: Center(child: _gameLogo(width: logoWidth)),
+                  ),
 
-                    // 7. BOTTOM MENU BAR
-                    Positioned(
-                      left: 12,
-                      right: 12,
-                      bottom: isShort ? 6 : 12,
-                      child: _bottomMenu(
-                        context,
-                        isShort: isShort,
-                        height: bottomBarHeight,
+                 // 4. CENTER - KARAKTER UTAMA PEMAIN (3D ModelViewer)
+                  Positioned(
+                    left: width * 0.18,
+                    right: width * 0.45,
+                    top: isShort ? height * 0.18 : height * 0.20,
+                    bottom:
+                        isShort ? bottomBarHeight + 12 : bottomBarHeight + 20,
+                    child: Center(
+                      child: ValueListenableBuilder<String>(
+                        valueListenable:
+                            CharacterStateService.selectedCharacterName,
+                        builder: (context, characterName, child) {
+                          final selectedCharacter = characterName.toLowerCase();
+                          return SizedBox(
+                            width: 260,
+                            height: 320,
+                            child: ModelViewer(
+                              key: ValueKey(selectedCharacter),
+                              src: 'assets/characters/$selectedCharacter.glb',
+                              alt: 'Karakter 3D $characterName',
+                              autoPlay: true, // Memutar animasi Breathing Idle secara otomatis
+                              autoRotate: false,
+                              cameraControls: true,
+                              disableZoom: true,
+                              // Menggeser fokus kamera sedikit ke atas agar kaki menapak di lingkaran biru
+                              cameraTarget: '0m 1.05m 0m',
+                              // Membatasi putaran agar karakter hanya berputar ke kiri/kanan (tidak jungkir balik)
+                              cameraOrbit: '0deg 85deg 2.8m',
+                              minCameraOrbit: 'auto 75deg auto',
+                              maxCameraOrbit: 'auto 95deg auto',
+                              backgroundColor: Colors.transparent,
+                            ),
+                          );
+                        },
                       ),
                     ),
-                  ],
-                );
-              },
-            ),
+                  ),
+
+                  // 5. KARAKTER EMO AI (BERDIRI MANDIRI DI KANAN)
+                  Positioned(
+                    left: width * 0.52,
+                    right: width * 0.24,
+                    top: isShort ? height * 0.28 : height * 0.30,
+                    bottom:
+                        isShort ? bottomBarHeight + 20 : bottomBarHeight + 28,
+                    child: Center(
+                      child: ValueListenableBuilder<Map<String, dynamic>?>(
+                        valueListenable: selectedEmoCharacter,
+                        builder: (context, emo, child) {
+                          final currentEmo = emo ?? emoCharacterList.first;
+
+                          return AnimatedEmoCharacter(
+                            key: ValueKey(currentEmo['id']),
+                            imageAsset: currentEmo['imageAsset'] as String,
+                            color: currentEmo['color'] as Color,
+                            fallbackIcon: currentEmo['icon'] as IconData,
+                            size: (height * 0.25)
+                                .clamp(90.0, isShort ? 120.0 : 170.0)
+                                .toDouble(),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+
+                  // 6. MID RIGHT - MISSION PANEL
+                  Positioned(
+                    right: 12,
+                    top: isShort ? height * 0.28 : height * 0.25,
+                    child: _missionPanel(
+                      context,
+                      width: isShort ? 140 : 165,
+                      isShort: isShort,
+                    ),
+                  ),
+
+                  // 7. BOTTOM MENU BAR
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: isShort ? 6 : 12,
+                    child: _bottomMenu(
+                      context,
+                      isShort: isShort,
+                      height: bottomBarHeight,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
@@ -498,39 +499,19 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       child: Row(
         children: [
           Expanded(
-            child: ValueListenableBuilder<String>(
-              valueListenable: CharacterStateService.selectedCharacterName,
-              builder: (context, characterName, _) {
-                return _bottomButton(
-                  icon: Icons.person_rounded,
-                  title: isShort
-                      ? characterName
-                      : 'Character ($characterName)',
-                  color: const Color(0xFF35D07F),
-                  isShort: isShort,
-                  onTap: () async {
-                    final nextCharacter =
-                        await CharacterStateService.toggleCharacter();
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(
-                          content: Text('Karakter aktif: $nextCharacter'),
-                          behavior: SnackBarBehavior.floating,
-                          duration: const Duration(seconds: 1),
-                        ),
-                      );
-                  },
-                  onLongPress: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const CharacterScreen(),
-                      ),
-                    );
-                  },
+            child: _bottomButton(
+              icon: Icons.person_rounded,
+              title: 'Character',
+              color: const Color(0xFF35D07F),
+              isShort: isShort,
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const CharacterScreen(),
+                  ),
                 );
+                if (mounted) setState(() {});
               },
             ),
           ),
