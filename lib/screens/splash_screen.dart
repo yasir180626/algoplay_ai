@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'login_screen.dart';
+import '../services/firebase_service.dart';
 import '../utils/fullscreen_helper.dart';
+import 'login_screen.dart';
+import 'title_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -49,14 +51,17 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
 
-    // Setelah 3 detik masuk ke Login
+    // Setelah 3 detik, cek sesi login Firebase
     Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
+
+      final isLoggedIn = FirebaseService.currentUser != null;
 
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => const LoginScreen(),
+          builder: (context) =>
+              isLoggedIn ? const TitleScreen() : const LoginScreen(),
         ),
       );
     });
