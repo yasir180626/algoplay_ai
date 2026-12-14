@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "975499875346",
+    "project_id": "algoplay-ai",
+    "storage_bucket": "algoplay-ai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:975499875346:android:f08b4b52c31467f22f74cb",
+        "android_client_info": {
+          "package_name": "com.example.algoplay_ai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzVfoiGZwIwh0Qf-DwJKhW6zxF4hctZOA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

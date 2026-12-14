@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:firebase_core/firebase_core.dart';
 
+import 'firebase_options.dart';
 import 'screens/splash_screen.dart';
 import 'utils/fullscreen_helper.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Inisialisasi Firebase (wajib sebelum memakai Auth / Firestore)
+  await Firebase.initializeApp(
+  options: DefaultFirebaseOptions.currentPlatform,
+  );
 
   // Kunci orientasi landscape dan aktifkan immersive fullscreen
   await FullscreenHelper.initAppDisplay();
@@ -17,14 +25,14 @@ class AlgoPlayApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'AlgoPlay AI',
-      theme: ThemeData(
-        useMaterial3: true,
-        fontFamily: 'Arial',
-      ),
-      home: const SplashScreen(),
-    );
+  return MaterialApp(
+  debugShowCheckedModeBanner: false,
+  title: 'AlgoPlay AI',
+  theme: ThemeData(
+    useMaterial3: true,
+  fontFamily: 'Arial',
+  ),
+   home: const SplashScreen(),
+  );
   }
 }
