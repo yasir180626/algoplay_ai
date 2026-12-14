@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/firebase_service.dart';
 import '../widgets/social_auth_options.dart';
 import 'register_screen.dart';
 import 'title_screen.dart';
@@ -16,8 +17,36 @@ class _LoginScreenState extends State<LoginScreen> {
   final passwordController = TextEditingController();
 
   bool obscurePassword = true;
+  bool isGoogleLoading = false;
 
-  void _showProviderMessage(String provider) {
+  Future<void> _handleSocialAuth(String provider) async {
+    if (provider.toLowerCase().contains('google')) {
+      if (isGoogleLoading) return;
+
+      setState(() => isGoogleLoading = true);
+      try {
+        final userCredential = await FirebaseService.signInWithGoogle();
+        if (userCredential?.user != null && mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const TitleScreen()),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Login Google gagal: $e')),
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() => isGoogleLoading = false);
+        }
+      }
+      return;
+    }
+
+    // Untuk provider lain (Facebook, Apple, Email) yang menyusul
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -208,9 +237,24 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          SocialAuthOptions(
-                            onProviderSelected: _showProviderMessage,
-                          ),
+                          if (isGoogleLoading)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8),
+                              child: Center(
+                                child: SizedBox(
+                                  height: 24,
+                                  width: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: Colors.cyanAccent,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            SocialAuthOptions(
+                              onProviderSelected: _handleSocialAuth,
+                            ),
                           const SizedBox(height: 4),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
