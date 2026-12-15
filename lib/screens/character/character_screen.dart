@@ -543,8 +543,8 @@ class _CharacterScreenState extends State<CharacterScreen>
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            current.accentColor.withOpacity(0.28),
-                            const Color(0xFF0091EA).withOpacity(0.08),
+                            current.accentColor.withValues(alpha: 0.28),
+                            const Color(0xFF0091EA).withValues(alpha: 0.08),
                             Colors.transparent,
                           ],
                         ),
