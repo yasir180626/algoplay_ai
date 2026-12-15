@@ -204,8 +204,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                       cameraControls: true,
                                       disableZoom: true,
                                       disablePan: true,
-                                      interactionPrompt:
-                                          InteractionPrompt.none,
+                                      interactionPrompt: InteractionPrompt.none,
                                       cameraTarget: '0m 0.92m 0m',
                                       cameraOrbit: '0deg 86deg 3.15m',
                                       minCameraOrbit: 'auto 86deg 3.15m',
