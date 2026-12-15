@@ -644,6 +644,28 @@ class _CharacterScreenState extends State<CharacterScreen>
     );
   }
 
+  Widget _buildModernArrowButton({
+    required IconData icon,
+    required Color accentColor,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: const Color(0xE60B1D35),
+      shape: CircleBorder(
+        side: BorderSide(color: accentColor.withValues(alpha: 0.8), width: 1.5),
+      ),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(icon, color: accentColor, size: 28),
+        ),
+      ),
+    );
+  }
+
   Widget _buildModernNameplate(_CharacterData current) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
