@@ -40,7 +40,6 @@ class _EmoAiScreenState extends State<EmoAiScreen> {
   bool _isSending = false;
   bool _textOnly = false;
   Timer? _listeningTimer;
-  String? _lastActiveProvider;
 
   @override
   void initState() {
@@ -110,7 +109,6 @@ class _EmoAiScreenState extends State<EmoAiScreen> {
       setState(() {
         _latestEmoResponse = aiResponse.text;
         _emoEmotion = '✨ Siap membantu';
-        _lastActiveProvider = aiResponse.providerName;
         _chatHistory.add(_ChatMessage(text: aiResponse.text, isEmo: true));
       });
     } catch (error, stackTrace) {

@@ -18,15 +18,11 @@ class _ProfileScreenState extends State<ProfileScreen>
  with SingleTickerProviderStateMixin {
  // Data Profil Pemain
  final String _playerName = 'Nadiah';
- final String _playerEmail = 'nadiah@example.com';
- final String _joinDate = '25 Okt 2026';
  final String _location = 'Jawa Timur No.32 Angola';
  final String _quote = '"Belajar hari ini,\njadi versi terbaik esok!"';
  final int _playerLevel = 5;
  final int _currentXp = 320;
  final int _maxXp = 500;
- final int _badgeCount = 6;
- final int _streakDays = 7;
  final int _totalPoints = 5042;
  final int _heroCount = 64;
  final int _emblemCount = 195;
@@ -67,7 +63,7 @@ class _ProfileScreenState extends State<ProfileScreen>
  },
  {
  'name': 'Endless Variety',
- 'icon': Icons.diamonds_rounded,
+ 'icon': Icons.auto_awesome_rounded,
  'color': Color(0xFF29B6F6),
  },
  ];
