@@ -254,7 +254,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 child: child,
               );
             },
-            child: ValueListenableBuilder?>(
+            child: ValueListenableBuilder<Map<String, dynamic>?>(
               valueListenable: selectedEmoCharacter,
               builder: (context, emo, child) {
                 final emoPath =
