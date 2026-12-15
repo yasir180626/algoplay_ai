@@ -298,12 +298,12 @@ class _CharacterScreenState extends State<CharacterScreen>
                       child: _buildHeader(isCompact),
                     ),
 
-                    // PANGGUNG KARAKTER UTAMA (TENGAH - SEJAJAR PODIUM BATU)
+                    // PANGGUNG KARAKTER UTAMA (TEPAT DI TENGAH LINGKARAN BATU)
                     Positioned(
-                      left: screenW * 0.14,
-                      right: screenW * 0.27,
-                      top: isCompact ? 50 : 62,
-                      bottom: isCompact ? 76 : 88,
+                      left: screenW * 0.17,
+                      right: screenW * 0.25,
+                      top: isCompact ? 46 : 56,
+                      bottom: isCompact ? 80 : 94,
                       child: _buildCharacterStage(current, isCompact),
                     ),
 
@@ -320,7 +320,7 @@ class _CharacterScreenState extends State<CharacterScreen>
                     // TOMBOL HOME MODERN DI POJOK KIRI BAWAH
                     Positioned(
                       left: 20,
-                      bottom: isCompact ? 12 : 16,
+                      bottom: isCompact ? 10 : 14,
                       child: _buildHomeButton(),
                     ),
 
@@ -328,7 +328,7 @@ class _CharacterScreenState extends State<CharacterScreen>
                     Positioned(
                       left: 0,
                       right: 0,
-                      bottom: isCompact ? 10 : 14,
+                      bottom: isCompact ? 8 : 12,
                       child: Center(
                         child: _buildBottomSlotDock(isCompact),
                       ),
@@ -477,18 +477,24 @@ class _CharacterScreenState extends State<CharacterScreen>
   // ==========================================
   // 4. PANGGUNG KARAKTER UTAMA (KEPALA UTUH & PAS DI PODIUM)
   // ==========================================
-// ==========================================
-  // 4. PANGGUNG KARAKTER UTAMA (KEPALA UTUH & PAS DI PODIUM)
-  // ==========================================
   Widget _buildCharacterStage(_CharacterData current, bool isCompact) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final stageH = constraints.maxHeight;
         final stageW = constraints.maxWidth;
 
-        // Kanvas diperbesar hingga 95% tinggi stage agar kepala Milo utuh 100%
-        final viewerHeight = (stageH * 0.95).clamp(220.0, 360.0);
-        final viewerWidth = (viewerHeight * 0.95).clamp(210.0, stageW * 0.76);
+        // Batasi ukuran minimum sesuai ruang yang tersedia agar layar pendek
+        // tidak memaksa ModelViewer keluar dari panggung.
+        final viewerMaxHeight = min(360.0, stageH);
+        final viewerMinHeight = min(220.0, viewerMaxHeight);
+        final viewerHeight = (stageH * 0.95)
+            .clamp(viewerMinHeight, viewerMaxHeight)
+            .toDouble();
+        final viewerMaxWidth = stageW * 0.76;
+        final viewerMinWidth = min(210.0, viewerMaxWidth);
+        final viewerWidth = (viewerHeight * 0.95)
+            .clamp(viewerMinWidth, viewerMaxWidth)
+            .toDouble();
 
         return Stack(
           alignment: Alignment.center,
@@ -628,7 +634,7 @@ class _CharacterScreenState extends State<CharacterScreen>
         cameraControls: true,
         disableZoom: true,
         disablePan: true,
-        interactionPrompt: InteractionPrompt.none, // Menghilangkan ikon tangan di perut
+        interactionPrompt: InteractionPrompt.none,
         // Target & jarak kamera disesuaikan agar rambut atas Milo tidak terpotong
         cameraTarget: '0m 0.98m 0m',
         cameraOrbit: '0deg 87deg 3.45m',
