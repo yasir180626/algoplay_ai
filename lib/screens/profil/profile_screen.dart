@@ -1,5 +1,8 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:model_viewer_plus/model_viewer_plus.dart';
 
+import '../../services/character_state.dart';
 import '../../utils/fullscreen_helper.dart';
 import '../ai tutor/emo_state.dart';
 
@@ -23,6 +26,10 @@ class _ProfileScreenState extends State<ProfileScreen>
   final int _badgeCount = 3;
   final int _streakDays = 7;
 
+  // State Karakter 3D Aktif
+  String _selectedModelAsset = 'assets/characters/timo.glb';
+  final AudioPlayer _audioPlayer = AudioPlayer();
+
   late final AnimationController _floatController;
   late final Animation<double> _floatAnimation;
 
@@ -31,6 +38,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     super.initState();
     FullscreenHelper.enableFullscreen();
     loadSelectedEmo();
+    _loadActiveCharacter();
 
     // Animasi Robot Emo Melayang (Naik-Turun Halus)
     _floatController = AnimationController(
@@ -43,9 +51,35 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
+  Future<void> _loadActiveCharacter() async {
+    final activeName = await CharacterStateService.load(forceRefresh: true);
+    final resolvedAsset = CharacterStateService.modelAssetFor(activeName);
+    if (mounted) {
+      setState(() {
+        _selectedModelAsset = resolvedAsset;
+      });
+    }
+  }
+
+  Future<void> _playCharacterVoice() async {
+    final isMilo = _selectedModelAsset.toLowerCase().contains('milo');
+    final sfxPath = isMilo
+        ? 'audio/sfx/character_female.mp3'
+        : 'audio/sfx/character_male.mp3';
+
+    try {
+      await _audioPlayer.stop();
+      await _audioPlayer.play(
+        AssetSource(sfxPath),
+        volume: 0.75,
+      );
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
     _floatController.dispose();
+    _audioPlayer.dispose();
     super.dispose();
   }
 
@@ -99,7 +133,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            // SISI KIRI: Milo & Robot EMO
+                            // SISI KIRI: Karakter 3D & Robot EMO
                             Expanded(
                               flex: 5,
                               child: _buildCharacterStage(isShort),
@@ -152,15 +186,19 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   // ===========================================================
-  // WIDGET STAGE KARAKTER (Milo + Emo AI)
+  // WIDGET STAGE KARAKTER (Karakter 3D + Emo AI)
   // ===========================================================
   Widget _buildCharacterStage(bool isShort) {
+    final charHeight = isShort ? 230.0 : 295.0;
+    final charWidth = charHeight * 0.78;
+
     return Stack(
       alignment: Alignment.bottomCenter,
+      clipBehavior: Clip.none,
       children: [
-        // Efek Lingkaran Sihir Biru Melayang di Lantai
+        // Efek Lingkaran Sihir Biru Melayang di Lantai Balkon
         Positioned(
-          bottom: 10,
+          bottom: 12,
           child: Container(
             width: isShort ? 160 : 200,
             height: isShort ? 30 : 40,
@@ -168,7 +206,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               borderRadius: BorderRadius.circular(100),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF00D9FF).withOpacity(0.4),
+                  color: const Color(0xFF00D9FF).withOpacity(0.45),
                   blurRadius: 35,
                   spreadRadius: 8,
                 ),
@@ -177,22 +215,37 @@ class _ProfileScreenState extends State<ProfileScreen>
           ),
         ),
 
-        // Karakter Utama (Milo)
-        Image.asset(
-          'assets/characters/player_front.png',
-          height: isShort ? 240 : 310,
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => Icon(
-            Icons.person_rounded,
-            size: isShort ? 180 : 220,
-            color: Colors.white38,
+        // Karakter Utama 3D Menapak di Podium Balkon
+        Positioned(
+          bottom: 18,
+          child: SizedBox(
+            width: charWidth,
+            height: charHeight,
+            child: Listener(
+              onPointerDown: (_) => _playCharacterVoice(),
+              child: ModelViewer(
+                key: ValueKey('profile_$_selectedModelAsset'),
+                src: _selectedModelAsset,
+                alt: 'Karakter 3D Profil',
+                autoPlay: true,
+                autoRotate: false,
+                cameraControls: true,
+                disableZoom: true,
+                disablePan: true,
+                cameraTarget: '0m 0.9m 0m',
+                cameraOrbit: '0deg 85deg 2.5m',
+                minCameraOrbit: 'auto 85deg 2.5m',
+                maxCameraOrbit: 'auto 85deg 2.5m',
+                backgroundColor: Colors.transparent,
+              ),
+            ),
           ),
         ),
 
         // EMO AI Melayang di Atas Bahu Kiri
         Positioned(
           left: isShort ? 20 : 35,
-          top: isShort ? 20 : 30,
+          top: isShort ? 15 : 25,
           child: AnimatedBuilder(
             animation: _floatAnimation,
             builder: (context, child) {
@@ -201,7 +254,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 child: child,
               );
             },
-            child: ValueListenableBuilder<Map<String, dynamic>?>(
+            child: ValueListenableBuilder?>(
               valueListenable: selectedEmoCharacter,
               builder: (context, emo, child) {
                 final emoPath =
