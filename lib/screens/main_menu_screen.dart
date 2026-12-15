@@ -1,3 +1,8 @@
+import 'dart:math' as math;
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:flutter/material.dart';
 
@@ -20,6 +25,8 @@ class MainMenuScreen extends StatefulWidget {
 }
 
 class _MainMenuScreenState extends State<MainMenuScreen> {
+  final AudioPlayer _characterAudioPlayer = AudioPlayer();
+
   @override
   void initState() {
     super.initState();
@@ -27,6 +34,25 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     CharacterStateService.load();
     loadSelectedCharacter();
     loadSelectedEmo();
+  }
+
+  Future<void> _playCharacterSound(String characterName) async {
+    final sound = characterName == 'milo'
+        ? 'audio/sfx/character_female.mp3'
+        : 'audio/sfx/character_male.mp3';
+
+    try {
+      await _characterAudioPlayer.stop();
+      await _characterAudioPlayer.play(AssetSource(sound), volume: 0.75);
+    } catch (error, stackTrace) {
+      debugPrint('Gagal memutar suara karakter: $error\n$stackTrace');
+    }
+  }
+
+  @override
+  void dispose() {
+    _characterAudioPlayer.dispose();
+    super.dispose();
   }
 
   @override
@@ -122,7 +148,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                     child: Center(child: _gameLogo(width: logoWidth)),
                   ),
 
-                 // 4. CENTER - KARAKTER UTAMA PEMAIN (3D ModelViewer)
+                  // 4. CENTER - KARAKTER UTAMA PEMAIN (3D ModelViewer)
                   Positioned(
                     left: width * 0.18,
                     right: width * 0.45,
@@ -135,25 +161,61 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             CharacterStateService.selectedCharacterName,
                         builder: (context, characterName, child) {
                           final selectedCharacter = characterName.toLowerCase();
-                          return SizedBox(
-                            width: 260,
-                            height: 320,
-                            child: ModelViewer(
-                              key: ValueKey(selectedCharacter),
-                              src: 'assets/characters/$selectedCharacter.glb',
-                              alt: 'Karakter 3D $characterName',
-                              autoPlay: true, // Memutar animasi Breathing Idle secara otomatis
-                              autoRotate: false,
-                              cameraControls: true,
-                              disableZoom: true,
-                              // Menggeser fokus kamera sedikit ke atas agar kaki menapak di lingkaran biru
-                              cameraTarget: '0m 1.05m 0m',
-                              // Membatasi putaran agar karakter hanya berputar ke kiri/kanan (tidak jungkir balik)
-                              cameraOrbit: '0deg 85deg 2.8m',
-                              minCameraOrbit: 'auto 75deg auto',
-                              maxCameraOrbit: 'auto 95deg auto',
-                              backgroundColor: Colors.transparent,
-                            ),
+                          return LayoutBuilder(
+                            builder: (context, stageConstraints) {
+                              final viewerHeight = math.min(
+                                320.0,
+                                math.min(
+                                  stageConstraints.maxHeight * 0.9,
+                                  stageConstraints.maxWidth * (320 / 260),
+                                ),
+                              );
+                              final viewerWidth = math.min(
+                                260.0,
+                                math.min(
+                                  stageConstraints.maxWidth,
+                                  viewerHeight * (260 / 320),
+                                ),
+                              );
+
+                              return Center(
+                                child: SizedBox(
+                                  width: viewerWidth,
+                                  height: viewerHeight,
+                                  child: Listener(
+                                    onPointerSignal: (event) {
+                                      if (kIsWeb &&
+                                          event is PointerScrollEvent) {
+                                        event.respond(
+                                          allowPlatformDefault: false,
+                                        );
+                                      }
+                                    },
+                                    onPointerDown: (_) {
+                                      _playCharacterSound(selectedCharacter);
+                                    },
+                                    child: ModelViewer(
+                                      key: ValueKey(selectedCharacter),
+                                      src:
+                                          'assets/characters/$selectedCharacter.glb',
+                                      alt: 'Karakter 3D $characterName',
+                                      autoPlay: true,
+                                      autoRotate: false,
+                                      cameraControls: true,
+                                      disableZoom: true,
+                                      disablePan: true,
+                                      interactionPrompt:
+                                          InteractionPrompt.none,
+                                      cameraTarget: '0m 0.92m 0m',
+                                      cameraOrbit: '0deg 86deg 3.15m',
+                                      minCameraOrbit: 'auto 86deg 3.15m',
+                                      maxCameraOrbit: 'auto 86deg 3.15m',
+                                      backgroundColor: Colors.transparent,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
                           );
                         },
                       ),
