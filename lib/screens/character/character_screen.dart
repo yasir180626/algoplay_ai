@@ -175,9 +175,8 @@ class _CharacterScreenState extends State<CharacterScreen>
         y: _rng.nextDouble(),
         speedY: 0.0015 + _rng.nextDouble() * 0.0035,
         radius: 1.5 + _rng.nextDouble() * 2.8,
-        color: _rng.nextBool()
-            ? const Color(0xFF00E5FF)
-            : const Color(0xFFFFD54F),
+        color:
+            _rng.nextBool() ? const Color(0xFF00E5FF) : const Color(0xFFFFD54F),
         opacity: 0.25 + _rng.nextDouble() * 0.65,
         swingOffset: _rng.nextDouble() * 2 * pi,
       ));
@@ -741,8 +740,8 @@ class _CharacterScreenState extends State<CharacterScreen>
                   ),
                   const SizedBox(width: 6),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 1.5),
                     decoration: BoxDecoration(
                       color: current.accentColor.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(6),
@@ -1150,7 +1149,8 @@ class _CharacterScreenState extends State<CharacterScreen>
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: char.accentColor.withOpacity(isSelected ? 0.55 : 0.2),
+                    color:
+                        char.accentColor.withOpacity(isSelected ? 0.55 : 0.2),
                     blurRadius: 8,
                   ),
                 ],
@@ -1199,9 +1199,8 @@ class _CharacterScreenState extends State<CharacterScreen>
                     char.title,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: isSelected
-                          ? const Color(0xFF80D8FF)
-                          : Colors.white60,
+                      color:
+                          isSelected ? const Color(0xFF80D8FF) : Colors.white60,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w500,
                     ),
