@@ -487,9 +487,8 @@ class _CharacterScreenState extends State<CharacterScreen>
         // tidak memaksa ModelViewer keluar dari panggung.
         final viewerMaxHeight = min(360.0, stageH);
         final viewerMinHeight = min(220.0, viewerMaxHeight);
-        final viewerHeight = (stageH * 0.95)
-            .clamp(viewerMinHeight, viewerMaxHeight)
-            .toDouble();
+        final viewerHeight =
+            (stageH * 0.95).clamp(viewerMinHeight, viewerMaxHeight).toDouble();
         final viewerMaxWidth = stageW * 0.76;
         final viewerMinWidth = min(210.0, viewerMaxWidth);
         final viewerWidth = (viewerHeight * 0.95)
