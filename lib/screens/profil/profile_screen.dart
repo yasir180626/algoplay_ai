@@ -108,7 +108,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           ),
 
           // Overlay Gelap Mulus
-          Container(color: Colors.black.withOpacity(0.15)),
+          Container(color: Colors.black.withValues(alpha: 0.15)),
 
           // =====================================================
           // 2. KONTEN UTAMA
@@ -206,7 +206,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               borderRadius: BorderRadius.circular(100),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF00D9FF).withOpacity(0.45),
+                  color: const Color(0xFF00D9FF).withValues(alpha: 0.45),
                   blurRadius: 35,
                   spreadRadius: 8,
                 ),
@@ -268,7 +268,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: emoColor.withOpacity(0.35),
+                        color: emoColor.withValues(alpha: 0.35),
                         blurRadius: 18,
                         spreadRadius: 2,
                       ),
@@ -300,15 +300,15 @@ class _ProfileScreenState extends State<ProfileScreen>
     return Container(
       padding: EdgeInsets.all(isShort ? 14 : 18),
       decoration: BoxDecoration(
-        color: const Color(0xFF0C2340).withOpacity(0.82),
+        color: const Color(0xFF0C2340).withValues(alpha: 0.82),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: const Color(0xFF00D9FF).withOpacity(0.35),
+          color: const Color(0xFF00D9FF).withValues(alpha: 0.35),
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.45),
+            color: Colors.black.withValues(alpha: 0.45),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -395,7 +395,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           Text(
             _quote,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.85),
+              color: Colors.white.withValues(alpha: 0.85),
               fontSize: isShort ? 10.5 : 12,
               fontStyle: FontStyle.italic,
               height: 1.3,
@@ -481,7 +481,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0288D1).withOpacity(0.4),
+                    color: const Color(0xFF0288D1).withValues(alpha: 0.4),
                     blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),
@@ -528,9 +528,9 @@ class _ProfileScreenState extends State<ProfileScreen>
     return Container(
       padding: EdgeInsets.symmetric(vertical: isShort ? 6 : 8, horizontal: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF08182B).withOpacity(0.6),
+        color: const Color(0xFF08182B).withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.12)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -578,7 +578,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             children: [
               Icon(
                 icon,
-                color: const Color(0xFF00D9FF).withOpacity(0.8),
+                color: const Color(0xFF00D9FF).withValues(alpha: 0.8),
                 size: 15,
               ),
               const SizedBox(width: 8),
@@ -617,9 +617,11 @@ class _ProfileScreenState extends State<ProfileScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: const Color(0xFF08213B).withOpacity(0.85),
+          color: const Color(0xFF08213B).withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFF00D9FF).withOpacity(0.5)),
+          border: Border.all(
+            color: const Color(0xFF00D9FF).withValues(alpha: 0.5),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -650,8 +652,8 @@ class _ProfileScreenState extends State<ProfileScreen>
       height: isShort ? 34 : 38,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFF08213B).withOpacity(0.85),
-        border: Border.all(color: Colors.white.withOpacity(0.25)),
+        color: const Color(0xFF08213B).withValues(alpha: 0.85),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
       ),
       child: IconButton(
         padding: EdgeInsets.zero,
@@ -671,11 +673,13 @@ class _ProfileScreenState extends State<ProfileScreen>
       height: isShort ? 38 : 44,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFF08213B).withOpacity(0.9),
-        border: Border.all(color: const Color(0xFF00D9FF).withOpacity(0.6)),
+        color: const Color(0xFF08213B).withValues(alpha: 0.9),
+        border: Border.all(
+          color: const Color(0xFF00D9FF).withValues(alpha: 0.6),
+        ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF00D9FF).withOpacity(0.25),
+            color: const Color(0xFF00D9FF).withValues(alpha: 0.25),
             blurRadius: 12,
           ),
         ],
