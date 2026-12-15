@@ -367,8 +367,8 @@ class _CharacterScreenState extends State<CharacterScreen>
               radius: 1.15,
               colors: [
                 Colors.transparent,
-                const Color(0xFF041226).withOpacity(0.32),
-                const Color(0xFF020914).withOpacity(0.72),
+                const Color(0xFF041226).withValues(alpha: 0.32),
+                const Color(0xFF020914).withValues(alpha: 0.72),
               ],
             ),
           ),
@@ -438,11 +438,11 @@ class _CharacterScreenState extends State<CharacterScreen>
             color: Colors.white,
             shadows: [
               Shadow(
-                color: const Color(0xFF00E5FF).withOpacity(0.9),
+                color: const Color(0xFF00E5FF).withValues(alpha: 0.9),
                 blurRadius: 18,
               ),
               Shadow(
-                color: const Color(0xFF00B0FF).withOpacity(0.55),
+                color: const Color(0xFF00B0FF).withValues(alpha: 0.55),
                 blurRadius: 26,
               ),
             ],
@@ -453,7 +453,7 @@ class _CharacterScreenState extends State<CharacterScreen>
           'Pilih karakter favoritmu untuk memulai petualangan',
           style: TextStyle(
             fontSize: isCompact ? 11.5 : 12.5,
-            color: Colors.white.withOpacity(0.88),
+            color: Colors.white.withValues(alpha: 0.88),
             letterSpacing: 0.3,
             shadows: const [
               Shadow(
@@ -535,8 +535,8 @@ class _CharacterScreenState extends State<CharacterScreen>
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            current.accentColor.withOpacity(0.28),
-                            const Color(0xFF0091EA).withOpacity(0.08),
+                            current.accentColor.withValues(alpha: 0.28),
+                            const Color(0xFF0091EA).withValues(alpha: 0.08),
                             Colors.transparent,
                           ],
                         ),
@@ -651,22 +651,22 @@ class _CharacterScreenState extends State<CharacterScreen>
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              const Color(0xFF14355E).withOpacity(0.92),
-              const Color(0xFF081930).withOpacity(0.95),
+              const Color(0xFF14355E).withValues(alpha: 0.92),
+              const Color(0xFF081930).withValues(alpha: 0.95),
             ],
           ),
           border: Border.all(
-            color: accentColor.withOpacity(0.85),
+            color: accentColor.withValues(alpha: 0.85),
             width: 1.8,
           ),
           boxShadow: [
             BoxShadow(
-              color: accentColor.withOpacity(0.35),
+              color: accentColor.withValues(alpha: 0.35),
               blurRadius: 14,
               spreadRadius: 1,
             ),
             BoxShadow(
-              color: Colors.black.withOpacity(0.55),
+              color: Colors.black.withValues(alpha: 0.55),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -695,16 +695,16 @@ class _CharacterScreenState extends State<CharacterScreen>
           ],
         ),
         border: Border.all(
-          color: const Color(0xFFFFD54F).withOpacity(0.9),
+          color: const Color(0xFFFFD54F).withValues(alpha: 0.9),
           width: 1.6,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFFFD54F).withOpacity(0.28),
+            color: const Color(0xFFFFD54F).withValues(alpha: 0.28),
             blurRadius: 12,
           ),
           BoxShadow(
-            color: Colors.black.withOpacity(0.65),
+            color: Colors.black.withValues(alpha: 0.65),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -743,10 +743,10 @@ class _CharacterScreenState extends State<CharacterScreen>
                     padding: const EdgeInsets.symmetric(
                         horizontal: 6, vertical: 1.5),
                     decoration: BoxDecoration(
-                      color: current.accentColor.withOpacity(0.18),
+                      color: current.accentColor.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
-                        color: current.accentColor.withOpacity(0.6),
+                        color: current.accentColor.withValues(alpha: 0.6),
                         width: 0.8,
                       ),
                     ),
@@ -800,17 +800,17 @@ class _CharacterScreenState extends State<CharacterScreen>
           ],
         ),
         border: Border.all(
-          color: const Color(0xFFFFD54F).withOpacity(0.85),
+          color: const Color(0xFFFFD54F).withValues(alpha: 0.85),
           width: 1.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF00E5FF).withOpacity(0.20),
+            color: const Color(0xFF00E5FF).withValues(alpha: 0.20),
             blurRadius: 22,
             spreadRadius: 1,
           ),
           BoxShadow(
-            color: Colors.black.withOpacity(0.7),
+            color: Colors.black.withValues(alpha: 0.7),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -845,7 +845,7 @@ class _CharacterScreenState extends State<CharacterScreen>
               gradient: LinearGradient(
                 colors: [
                   Colors.transparent,
-                  const Color(0xFFFFD54F).withOpacity(0.9),
+                  const Color(0xFFFFD54F).withValues(alpha: 0.9),
                   Colors.transparent,
                 ],
               ),
@@ -881,10 +881,10 @@ class _CharacterScreenState extends State<CharacterScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: const Color(0xFF00E5FF).withOpacity(0.22),
+          color: const Color(0xFF00E5FF).withValues(alpha: 0.22),
           width: 1,
         ),
       ),
@@ -906,7 +906,7 @@ class _CharacterScreenState extends State<CharacterScreen>
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF00E5FF).withOpacity(0.35),
+                  color: const Color(0xFF00E5FF).withValues(alpha: 0.35),
                   blurRadius: 6,
                 ),
               ],
@@ -975,7 +975,7 @@ class _CharacterScreenState extends State<CharacterScreen>
           boxShadow: [
             if (!isLocked)
               BoxShadow(
-                color: const Color(0xFFFFA000).withOpacity(0.55),
+                color: const Color(0xFFFFA000).withValues(alpha: 0.55),
                 blurRadius: 14,
                 offset: const Offset(0, 3),
               ),
@@ -1025,16 +1025,16 @@ class _CharacterScreenState extends State<CharacterScreen>
             ],
           ),
           border: Border.all(
-            color: const Color(0xFF00E5FF).withOpacity(0.85),
+            color: const Color(0xFF00E5FF).withValues(alpha: 0.85),
             width: 1.8,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF00E5FF).withOpacity(0.35),
+              color: const Color(0xFF00E5FF).withValues(alpha: 0.35),
               blurRadius: 12,
             ),
             BoxShadow(
-              color: Colors.black.withOpacity(0.6),
+              color: Colors.black.withValues(alpha: 0.6),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -1056,12 +1056,12 @@ class _CharacterScreenState extends State<CharacterScreen>
         color: const Color(0xCC061326),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: Colors.white.withOpacity(0.16),
+          color: Colors.white.withValues(alpha: 0.16),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.6),
+            color: Colors.black.withValues(alpha: 0.6),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -1109,20 +1109,20 @@ class _CharacterScreenState extends State<CharacterScreen>
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    const Color(0xFF0B1E38).withOpacity(0.9),
-                    const Color(0xFF061224).withOpacity(0.9),
+                    const Color(0xFF0B1E38).withValues(alpha: 0.9),
+                    const Color(0xFF061224).withValues(alpha: 0.9),
                   ],
                 ),
           border: Border.all(
             color: isSelected
                 ? const Color(0xFFFFD54F)
-                : Colors.white.withOpacity(0.15),
+                : Colors.white.withValues(alpha: 0.15),
             width: isSelected ? 2.0 : 1.2,
           ),
           boxShadow: [
             if (isSelected)
               BoxShadow(
-                color: const Color(0xFFFFD54F).withOpacity(0.42),
+                color: const Color(0xFFFFD54F).withValues(alpha: 0.42),
                 blurRadius: 14,
                 spreadRadius: 0.5,
               ),
@@ -1144,13 +1144,13 @@ class _CharacterScreenState extends State<CharacterScreen>
                 border: Border.all(
                   color: isSelected
                       ? const Color(0xFFFFF59D)
-                      : Colors.white.withOpacity(0.35),
+                      : Colors.white.withValues(alpha: 0.35),
                   width: 1.5,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color:
-                        char.accentColor.withOpacity(isSelected ? 0.55 : 0.2),
+                    color: char.accentColor
+                        .withValues(alpha: isSelected ? 0.55 : 0.2),
                     blurRadius: 8,
                   ),
                 ],
@@ -1294,7 +1294,7 @@ class _ParticlePainter extends CustomPainter {
     for (final p in particles) {
       final pos = Offset(p.x * size.width, p.y * size.height);
       final paint = Paint()
-        ..color = p.color.withOpacity(p.opacity)
+        ..color = p.color.withValues(alpha: p.opacity)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, p.radius * 0.8);
       canvas.drawCircle(pos, p.radius, paint);
     }
@@ -1327,8 +1327,8 @@ class _MagicPortalFloorPainter extends CustomPainter {
     final glowPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          accentColor.withOpacity(0.75),
-          const Color(0xFF0091EA).withOpacity(0.35),
+          accentColor.withValues(alpha: 0.75),
+          const Color(0xFF0091EA).withValues(alpha: 0.35),
           Colors.transparent,
         ],
       ).createShader(Rect.fromCircle(center: Offset.zero, radius: 120))
@@ -1338,7 +1338,7 @@ class _MagicPortalFloorPainter extends CustomPainter {
     canvas.save();
     canvas.rotate(rotationAngle);
     final outerRingPaint = Paint()
-      ..color = accentColor.withOpacity(0.85)
+      ..color = accentColor.withValues(alpha: 0.85)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3;
     canvas.drawCircle(Offset.zero, 105, outerRingPaint);
@@ -1361,7 +1361,7 @@ class _MagicPortalFloorPainter extends CustomPainter {
     canvas.drawCircle(Offset.zero, 75, innerRingPaint);
 
     final starPaint = Paint()
-      ..color = accentColor.withOpacity(0.45)
+      ..color = accentColor.withValues(alpha: 0.45)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     final path = Path();
@@ -1380,7 +1380,7 @@ class _MagicPortalFloorPainter extends CustomPainter {
     canvas.restore();
 
     final centerRipple = Paint()
-      ..color = Colors.white.withOpacity(0.9)
+      ..color = Colors.white.withValues(alpha: 0.9)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5;
     canvas.drawCircle(Offset.zero, 40, centerRipple);
@@ -1520,7 +1520,7 @@ class _OrnamentalDividerPainter extends CustomPainter {
       ..shader = LinearGradient(
         colors: [
           Colors.transparent,
-          const Color(0xFFFFD54F).withOpacity(0.9),
+          const Color(0xFFFFD54F).withValues(alpha: 0.9),
           Colors.transparent,
         ],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
@@ -1566,7 +1566,8 @@ class _MossyPillarPainter extends CustomPainter {
       ..close();
     canvas.drawPath(arch, pillarPaint);
 
-    final vinePaint = Paint()..color = const Color(0xFF388E3C).withOpacity(0.7);
+    final vinePaint = Paint()
+      ..color = const Color(0xFF388E3C).withValues(alpha: 0.7);
     final rnd = Random(42);
     for (int i = 0; i < 28; i++) {
       final vx = rnd.nextDouble() * (size.width * 0.6);
@@ -1587,7 +1588,7 @@ class _StoneBalustradePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final railPaint = Paint()
-      ..color = const Color(0xFF10253E).withOpacity(0.65)
+      ..color = const Color(0xFF10253E).withValues(alpha: 0.65)
       ..style = PaintingStyle.fill;
 
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, 10), railPaint);
@@ -1597,7 +1598,7 @@ class _StoneBalustradePainter extends CustomPainter {
     final numPillars = (size.width / spacing).ceil();
 
     final stonePaint = Paint()
-      ..color = const Color(0xFF162D4A).withOpacity(0.5);
+      ..color = const Color(0xFF162D4A).withValues(alpha: 0.5);
     for (int i = 0; i < numPillars; i++) {
       final x = i * spacing;
       canvas.drawRRect(
