@@ -46,7 +46,7 @@ class _CharacterData {
   final List<Color> avatarGradient;
   final String description;
   final bool isLocked;
-  final List> skills;
+  final List<Map<String, String>> skills;
 
   const _CharacterData({
     required this.id,
