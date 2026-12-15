@@ -477,15 +477,18 @@ class _CharacterScreenState extends State<CharacterScreen>
   // ==========================================
   // 4. PANGGUNG KARAKTER UTAMA (KEPALA UTUH & PAS DI PODIUM)
   // ==========================================
+// ==========================================
+  // 4. PANGGUNG KARAKTER UTAMA (KEPALA UTUH & PAS DI PODIUM)
+  // ==========================================
   Widget _buildCharacterStage(_CharacterData current, bool isCompact) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final stageH = constraints.maxHeight;
         final stageW = constraints.maxWidth;
 
-        // Tinggi wadah ModelViewer dibuat lega agar kepala tidak terpotong batas atas kanvas
-        final viewerHeight = (stageH * 0.90).clamp(210.0, 340.0);
-        final viewerWidth = (viewerHeight * 0.95).clamp(200.0, stageW * 0.72);
+        // Kanvas diperbesar hingga 95% tinggi stage agar kepala Milo utuh 100%
+        final viewerHeight = (stageH * 0.95).clamp(220.0, 360.0);
+        final viewerWidth = (viewerHeight * 0.95).clamp(210.0, stageW * 0.76);
 
         return Stack(
           alignment: Alignment.center,
@@ -493,7 +496,7 @@ class _CharacterScreenState extends State<CharacterScreen>
           children: [
             // A. PORTAL SIHIR DI LANTAI PODIUM
             Positioned(
-              bottom: isCompact ? 28 : 34,
+              bottom: isCompact ? 34 : 42,
               child: AnimatedBuilder(
                 animation: Listenable.merge([
                   _portalRotateController,
@@ -521,7 +524,7 @@ class _CharacterScreenState extends State<CharacterScreen>
 
             // B. HALO CAHAYA DI BELAKANG KARAKTER
             Positioned(
-              bottom: isCompact ? 55 : 68,
+              bottom: isCompact ? 60 : 74,
               child: AnimatedBuilder(
                 animation: _pulseGlowController,
                 builder: (context, _) {
@@ -529,14 +532,14 @@ class _CharacterScreenState extends State<CharacterScreen>
                   return Transform.scale(
                     scale: auraScale,
                     child: Container(
-                      width: viewerHeight * 0.85,
-                      height: viewerHeight * 0.85,
+                      width: viewerHeight * 0.82,
+                      height: viewerHeight * 0.82,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            current.accentColor.withValues(alpha: 0.28),
-                            const Color(0xFF0091EA).withValues(alpha: 0.08),
+                            current.accentColor.withOpacity(0.28),
+                            const Color(0xFF0091EA).withOpacity(0.08),
                             Colors.transparent,
                           ],
                         ),
@@ -547,9 +550,9 @@ class _CharacterScreenState extends State<CharacterScreen>
               ),
             ),
 
-            // C. MODEL KARAKTER 3D (KEPALA UTUH, KAKI MENAPAK PORTAL, ZOOM TERKUNCI)
+            // C. MODEL KARAKTER 3D (KEPALA UTUH, KAKI MENAPAK PORTAL, TANPA IKON JARI)
             Positioned(
-              bottom: isCompact ? 46 : 54,
+              bottom: isCompact ? 48 : 58,
               child: AnimatedBuilder(
                 animation: _idleFloatController,
                 builder: (context, child) {
@@ -583,7 +586,7 @@ class _CharacterScreenState extends State<CharacterScreen>
 
             // D. TOMBOL PANAH KIRI (<) MENGAPIT PANGGUNG
             Positioned(
-              left: (stageW * 0.06).clamp(4.0, 36.0),
+              left: (stageW * 0.05).clamp(4.0, 32.0),
               child: _buildModernArrowButton(
                 icon: Icons.chevron_left_rounded,
                 accentColor: current.accentColor,
@@ -593,7 +596,7 @@ class _CharacterScreenState extends State<CharacterScreen>
 
             // E. TOMBOL PANAH KANAN (>) MENGAPIT PANGGUNG
             Positioned(
-              right: (stageW * 0.06).clamp(4.0, 36.0),
+              right: (stageW * 0.05).clamp(4.0, 32.0),
               child: _buildModernArrowButton(
                 icon: Icons.chevron_right_rounded,
                 accentColor: current.accentColor,
@@ -603,7 +606,7 @@ class _CharacterScreenState extends State<CharacterScreen>
 
             // F. PAPAN NAMA KARAKTER MODERN DI BAWAH PODIUM
             Positioned(
-              bottom: 0,
+              bottom: 4,
               child: _buildModernNameplate(current),
             ),
           ],
@@ -623,60 +626,15 @@ class _CharacterScreenState extends State<CharacterScreen>
         autoPlay: true,
         autoRotate: false,
         cameraControls: true,
-        disableZoom: true, // Mengunci zoom in / zoom out
-        disablePan: true, // Mengunci posisi agar tidak digeser keluar portal
-        // Jarak 3.15m & target 0.92m menjaga ukuran karakter tetap pas & kepala tidak terpotong
-        cameraTarget: '0m 0.92m 0m',
-        cameraOrbit: '0deg 86deg 3.15m',
-        minCameraOrbit: 'auto 86deg 3.15m',
-        maxCameraOrbit: 'auto 86deg 3.15m',
+        disableZoom: true,
+        disablePan: true,
+        interactionPrompt: InteractionPrompt.none, // Menghilangkan ikon tangan di perut
+        // Target & jarak kamera disesuaikan agar rambut atas Milo tidak terpotong
+        cameraTarget: '0m 0.98m 0m',
+        cameraOrbit: '0deg 87deg 3.45m',
+        minCameraOrbit: 'auto 87deg 3.45m',
+        maxCameraOrbit: 'auto 87deg 3.45m',
         backgroundColor: Colors.transparent,
-      ),
-    );
-  }
-
-  Widget _buildModernArrowButton({
-    required IconData icon,
-    required Color accentColor,
-    required VoidCallback onTap,
-  }) {
-    return _PressableScale(
-      onTap: onTap,
-      child: Container(
-        width: 44,
-        height: 46,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              const Color(0xFF14355E).withValues(alpha: 0.92),
-              const Color(0xFF081930).withValues(alpha: 0.95),
-            ],
-          ),
-          border: Border.all(
-            color: accentColor.withValues(alpha: 0.85),
-            width: 1.8,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: accentColor.withValues(alpha: 0.35),
-              blurRadius: 14,
-              spreadRadius: 1,
-            ),
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.55),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Icon(
-          icon,
-          color: Colors.white,
-          size: 30,
-        ),
       ),
     );
   }
