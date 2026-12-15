@@ -454,22 +454,22 @@ class _CharacterScreenState extends State<CharacterScreen>
     );
   }
 
-  // ==========================================
+// ==========================================
   // 4. PANGGUNG KARAKTER UTAMA (TENGAH)
   // ==========================================
   Widget _buildCharacterStage(_CharacterData current) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final availableHeight = constraints.maxHeight;
-        final charSize = (availableHeight * 0.70).clamp(150.0, 260.0);
+        final charSize = (availableHeight * 0.76).clamp(180.0, 290.0);
 
         return Stack(
           alignment: Alignment.center,
           clipBehavior: Clip.none,
           children: [
-            // A. LINGKARAN PORTAL SIHIR BERPUTAR & BERDENYUT DI BAWAH & BELAKANG
+            // A. LINGKARAN PORTAL SIHIR BERPUTAR & BERDENYUT DI BAWAH
             Positioned(
-              bottom: 22,
+              bottom: 24,
               child: AnimatedBuilder(
                 animation: Listenable.merge([
                   _portalRotateController,
@@ -477,7 +477,7 @@ class _CharacterScreenState extends State<CharacterScreen>
                 ]),
                 builder: (context, _) {
                   final rotation = _portalRotateController.value * 2 * pi;
-                  final pulse = 0.88 + _pulseGlowController.value * 0.24;
+                  final pulse = 0.92 + _pulseGlowController.value * 0.16;
                   return Transform.scale(
                     scale: pulse,
                     child: SizedBox(
@@ -495,22 +495,22 @@ class _CharacterScreenState extends State<CharacterScreen>
 
             // Halo Aura Melingkar di Belakang Karakter
             Positioned(
-              top: availableHeight * 0.08,
+              bottom: 65,
               child: AnimatedBuilder(
                 animation: _pulseGlowController,
                 builder: (context, _) {
-                  final auraScale = 0.95 + _pulseGlowController.value * 0.12;
+                  final auraScale = 0.95 + _pulseGlowController.value * 0.10;
                   return Transform.scale(
                     scale: auraScale,
                     child: Container(
-                      width: charSize * 1.05,
-                      height: charSize * 1.05,
+                      width: charSize * 0.95,
+                      height: charSize * 0.95,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            const Color(0xFF00E5FF).withOpacity(0.35),
-                            const Color(0xFF0091EA).withOpacity(0.12),
+                            const Color(0xFF00E5FF).withOpacity(0.32),
+                            const Color(0xFF0091EA).withOpacity(0.10),
                             Colors.transparent,
                           ],
                         ),
@@ -521,14 +521,14 @@ class _CharacterScreenState extends State<CharacterScreen>
               ),
             ),
 
-            // B. KARAKTER UTAMA DENGAN IDLE FLOATING ANIMATION
+            // B. KARAKTER UTAMA MENAPAK TEPAT DI TENGAH PORTAL
             Positioned(
-              top: availableHeight * 0.06,
+              bottom: 54,
               child: AnimatedBuilder(
                 animation: _idleFloatController,
                 builder: (context, child) {
-                  // Floating breathing effect (naik-turun 7 piksel)
-                  final dy = sin(_idleFloatController.value * pi) * 7.0;
+                  // Gerakan napas halus (2.5 piksel) agar kaki tetap menapak portal
+                  final dy = sin(_idleFloatController.value * pi) * 2.5;
                   return Transform.translate(
                     offset: Offset(0, -dy),
                     child: child,
@@ -589,13 +589,23 @@ class _CharacterScreenState extends State<CharacterScreen>
 
   Widget _buildCharacterVisual(_CharacterData current) {
     final selectedCharacter = current.name.toLowerCase();
-    return ModelViewer(
-      key: ValueKey(selectedCharacter),
-      src: 'assets/characters/$selectedCharacter.glb',
-      alt: 'Karakter 3D ${current.name}',
-      autoRotate: false,
-      cameraControls: true,
-      backgroundColor: Colors.transparent,
+    return Listener(
+      onPointerDown: (_) => _playSound(),
+      child: ModelViewer(
+        key: ValueKey(selectedCharacter),
+        src: 'assets/characters/$selectedCharacter.glb',
+        alt: 'Karakter 3D ${current.name}',
+        autoPlay: true, // Memutar animasi idle bawaan di file .glb
+        autoRotate: false,
+        cameraControls: true, // Tetap bisa diputar 360 derajat
+        disableZoom: true, // Mengunci agar tidak bisa di-zoom in / zoom out
+        disablePan: true, // Mengunci posisi agar karakter tidak digeser keluar portal
+        cameraTarget: '0m 0.9m 0m',
+        cameraOrbit: '0deg 85deg 2.5m',
+        minCameraOrbit: 'auto 85deg 2.5m',
+        maxCameraOrbit: 'auto 85deg 2.5m',
+        backgroundColor: Colors.transparent,
+      ),
     );
   }
 
