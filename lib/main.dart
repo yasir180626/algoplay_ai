@@ -9,9 +9,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Inisialisasi Firebase (wajib sebelum memakai Auth / Firestore)
-  await Firebase.initializeApp(
-  options: DefaultFirebaseOptions.currentPlatform,
-  );
+  try {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
+  } catch (e) {
+    debugPrint('Firebase already initialized: $e');
+  }
 
   // Kunci orientasi landscape dan aktifkan immersive fullscreen
   await FullscreenHelper.initAppDisplay();
