@@ -74,7 +74,6 @@ class CharacterScreen extends StatefulWidget {
 class _CharacterScreenState extends State<CharacterScreen>
     with TickerProviderStateMixin {
   late final AnimationController _idleFloatController;
-  late final AnimationController _portalRotateController;
   late final AnimationController _particleController;
   late final AnimationController _bannerSwingController;
   late final AnimationController _pulseGlowController;
@@ -109,7 +108,7 @@ class _CharacterScreenState extends State<CharacterScreen>
     const _CharacterData(
       id: 'cyber_milo',
       name: 'Milo',
-      title: 'Logic Specialist',
+      title: 'Logic Expert',
       elementTag: 'SYNTAX',
       assetPath: 'assets/characters/milo.glb',
       audioSfx: 'audio/sfx/character_female.mp3',
@@ -140,11 +139,6 @@ class _CharacterScreenState extends State<CharacterScreen>
       vsync: this,
       duration: const Duration(milliseconds: 2400),
     )..repeat(reverse: true);
-
-    _portalRotateController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 14),
-    )..repeat();
 
     _pulseGlowController = AnimationController(
       vsync: this,
@@ -256,7 +250,6 @@ class _CharacterScreenState extends State<CharacterScreen>
   @override
   void dispose() {
     _idleFloatController.dispose();
-    _portalRotateController.dispose();
     _pulseGlowController.dispose();
     _bannerSwingController.dispose();
     _particleController.dispose();
@@ -319,8 +312,8 @@ class _CharacterScreenState extends State<CharacterScreen>
                     // PANEL STATUS KANAN ("Skill Awal")
                     Positioned(
                       right: 20,
-                      top: isCompact ? 64 : 84,
-                      bottom: isCompact ? 80 : 94,
+                      top: isCompact ? 76 : 84,
+                      bottom: isCompact ? 68 : 84,
                       child: Center(
                         child: _buildSkillPanel(current, isCompact),
                       ),
@@ -508,35 +501,7 @@ class _CharacterScreenState extends State<CharacterScreen>
           alignment: Alignment.center,
           clipBehavior: Clip.none,
           children: [
-            // A. PORTAL SIHIR DI LANTAI PODIUM
-            Positioned(
-              bottom: isCompact ? 34 : 42,
-              child: AnimatedBuilder(
-                animation: Listenable.merge([
-                  _portalRotateController,
-                  _pulseGlowController,
-                ]),
-                builder: (context, _) {
-                  final rotation = _portalRotateController.value * 2 * pi;
-                  final pulse = 0.94 + _pulseGlowController.value * 0.14;
-                  return Transform.scale(
-                    scale: pulse,
-                    child: SizedBox(
-                      width: 240,
-                      height: 98,
-                      child: CustomPaint(
-                        painter: _MagicPortalFloorPainter(
-                          rotationAngle: rotation,
-                          accentColor: current.accentColor,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            // B. HALO CAHAYA DI BELAKANG KARAKTER
+            // A. HALO CAHAYA DI BELAKANG KARAKTER
             Positioned(
               bottom: isCompact ? 60 : 74,
               child: AnimatedBuilder(
@@ -564,7 +529,7 @@ class _CharacterScreenState extends State<CharacterScreen>
               ),
             ),
 
-            // C. MODEL KARAKTER 3D (KEPALA UTUH, KAKI MENAPAK PORTAL, TANPA IKON JARI)
+            // B. MODEL KARAKTER 3D
             Positioned(
               bottom: isCompact ? 48 : 58,
               child: AnimatedBuilder(
@@ -631,7 +596,9 @@ class _CharacterScreenState extends State<CharacterScreen>
 
   Widget _buildCharacterVisual(_CharacterData current) {
     if (_isSwitchingCharacter) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF00E5FF)),
+      );
     }
 
     final selectedCharacter = current.name.toLowerCase();
@@ -641,18 +608,15 @@ class _CharacterScreenState extends State<CharacterScreen>
         key: ValueKey('stage_$selectedCharacter'),
         src: 'assets/characters/$selectedCharacter.glb',
         alt: 'Karakter 3D ${current.name}',
+        backgroundColor: Colors.transparent,
         autoPlay: true,
         autoRotate: false,
         cameraControls: true,
         disableZoom: true,
         disablePan: true,
         interactionPrompt: InteractionPrompt.none,
-        // Target & jarak kamera disesuaikan agar rambut atas Milo tidak terpotong
-        cameraTarget: '0m 0.98m 0m',
-        cameraOrbit: '0deg 87deg 3.45m',
-        minCameraOrbit: 'auto 87deg 3.45m',
-        maxCameraOrbit: 'auto 87deg 3.45m',
-        backgroundColor: Colors.transparent,
+        cameraOrbit: '0deg 78deg 2.5m',
+        cameraTarget: '0m 0.85m 0m',
       ),
     );
   }
@@ -781,12 +745,7 @@ class _CharacterScreenState extends State<CharacterScreen>
   Widget _buildSkillPanel(_CharacterData current, bool isCompact) {
     return Container(
       width: 224,
-      padding: EdgeInsets.fromLTRB(
-        16,
-        isCompact ? 10 : 12,
-        16,
-        isCompact ? 12 : 14,
-      ),
+      padding: EdgeInsets.fromLTRB(12, isCompact ? 8 : 12, 12, isCompact ? 8 : 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
         gradient: const LinearGradient(
@@ -818,7 +777,7 @@ class _CharacterScreenState extends State<CharacterScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 24,
+            height: isCompact ? 20 : 24,
             child: Center(
               child: CustomPaint(
                 size: const Size(34, 24),
@@ -829,7 +788,7 @@ class _CharacterScreenState extends State<CharacterScreen>
           const Text(
             'Skill Awal',
             style: TextStyle(
-              fontSize: 15.5,
+              fontSize: isCompact ? 14 : 15.5,
               fontWeight: FontWeight.w900,
               color: Colors.white,
               letterSpacing: 0.8,
@@ -849,16 +808,25 @@ class _CharacterScreenState extends State<CharacterScreen>
               ),
             ),
           ),
-          SizedBox(height: isCompact ? 8 : 11),
-          for (final skill in current.skills) ...[
-            _buildSkillItem(
-              type: skill['type'] as String,
-              label: skill['label'] as String,
+          SizedBox(height: isCompact ? 5 : 11),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final skill in current.skills) ...[
+                    _buildSkillItem(
+                      type: skill['type'] as String,
+                      label: skill['label'] as String,
+                    ),
+                    SizedBox(height: isCompact ? 5 : 8),
+                  ],
+                ],
+              ),
             ),
-            SizedBox(height: isCompact ? 6 : 8),
-          ],
+          ),
           SizedBox(height: isCompact ? 6 : 10),
-          _buildSelectActionButton(current),
+          _buildSelectActionButton(current, isCompact),
         ],
       ),
     );
@@ -943,14 +911,14 @@ class _CharacterScreenState extends State<CharacterScreen>
     );
   }
 
-  Widget _buildSelectActionButton(_CharacterData current) {
+  Widget _buildSelectActionButton(_CharacterData current, bool isCompact) {
     final isLocked = current.isLocked;
 
     return _PressableScale(
       onTap: _confirmSelection,
       child: Container(
         width: double.infinity,
-        height: 40,
+        height: isCompact ? 36 : 40,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           gradient: isLocked
@@ -991,7 +959,7 @@ class _CharacterScreenState extends State<CharacterScreen>
             Text(
               isLocked ? 'Terkunci' : 'Gunakan Karakter',
               style: TextStyle(
-                fontSize: 13.5,
+                fontSize: isCompact ? 12 : 13.5,
                 fontWeight: FontWeight.w900,
                 color: isLocked ? Colors.white60 : const Color(0xFF261600),
                 letterSpacing: 0.4,
@@ -1195,6 +1163,7 @@ class _CharacterScreenState extends State<CharacterScreen>
                   const SizedBox(height: 1),
                   Text(
                     char.title,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color:
@@ -1300,96 +1269,6 @@ class _ParticlePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ParticlePainter oldDelegate) => true;
-}
-
-// ==========================================
-// PORTAL SIHIR LANTAI (MAGIC PORTAL FLOOR)
-// ==========================================
-class _MagicPortalFloorPainter extends CustomPainter {
-  final double rotationAngle;
-  final Color accentColor;
-
-  _MagicPortalFloorPainter({
-    required this.rotationAngle,
-    this.accentColor = const Color(0xFF00E5FF),
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.scale(1.0, 0.42);
-
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          accentColor.withValues(alpha: 0.75),
-          const Color(0xFF0091EA).withValues(alpha: 0.35),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromCircle(center: Offset.zero, radius: 120))
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18);
-    canvas.drawCircle(Offset.zero, 110, glowPaint);
-
-    canvas.save();
-    canvas.rotate(rotationAngle);
-    final outerRingPaint = Paint()
-      ..color = accentColor.withValues(alpha: 0.85)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
-    canvas.drawCircle(Offset.zero, 105, outerRingPaint);
-
-    final runeDotPaint = Paint()..color = const Color(0xFFFFD54F);
-    for (int i = 0; i < 12; i++) {
-      final angle = (i * 2 * pi) / 12;
-      final px = cos(angle) * 105;
-      final py = sin(angle) * 105;
-      canvas.drawCircle(Offset(px, py), 3.5, runeDotPaint);
-    }
-    canvas.restore();
-
-    canvas.save();
-    canvas.rotate(-rotationAngle * 1.4);
-    final innerRingPaint = Paint()
-      ..color = const Color(0xFF80D8FF)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    canvas.drawCircle(Offset.zero, 75, innerRingPaint);
-
-    final starPaint = Paint()
-      ..color = accentColor.withValues(alpha: 0.45)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final path = Path();
-    for (int i = 0; i < 6; i++) {
-      final a = (i * 2 * pi) / 6;
-      final x = cos(a) * 75;
-      final y = sin(a) * 75;
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-    path.close();
-    canvas.drawPath(path, starPaint);
-    canvas.restore();
-
-    final centerRipple = Paint()
-      ..color = Colors.white.withValues(alpha: 0.9)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5;
-    canvas.drawCircle(Offset.zero, 40, centerRipple);
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _MagicPortalFloorPainter oldDelegate) =>
-      oldDelegate.rotationAngle != rotationAngle ||
-      oldDelegate.accentColor != accentColor;
 }
 
 // ==========================================

@@ -150,71 +150,43 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
                   // 4. CENTER - KARAKTER UTAMA PEMAIN (3D ModelViewer)
                   Positioned(
-                    left: width * 0.18,
-                    right: width * 0.45,
-                    top: isShort ? height * 0.18 : height * 0.20,
-                    bottom:
-                        isShort ? bottomBarHeight + 12 : bottomBarHeight + 20,
+                    left: 0,
+                    right: 0,
+                    bottom: MediaQuery.sizeOf(context).height * 0.22,
                     child: Center(
                       child: ValueListenableBuilder<String>(
                         valueListenable:
                             CharacterStateService.selectedCharacterName,
                         builder: (context, characterName, child) {
                           final selectedCharacter = characterName.toLowerCase();
-                          return LayoutBuilder(
-                            builder: (context, stageConstraints) {
-                              final viewerHeight = math.min(
-                                320.0,
-                                math.min(
-                                  stageConstraints.maxHeight * 0.9,
-                                  stageConstraints.maxWidth * (320 / 260),
-                                ),
-                              );
-                              final viewerWidth = math.min(
-                                260.0,
-                                math.min(
-                                  stageConstraints.maxWidth,
-                                  viewerHeight * (260 / 320),
-                                ),
-                              );
-
-                              return Center(
-                                child: SizedBox(
-                                  width: viewerWidth,
-                                  height: viewerHeight,
-                                  child: Listener(
-                                    onPointerSignal: (event) {
-                                      if (kIsWeb &&
-                                          event is PointerScrollEvent) {
-                                        event.respond(
-                                          allowPlatformDefault: false,
-                                        );
-                                      }
-                                    },
-                                    onPointerDown: (_) {
-                                      _playCharacterSound(selectedCharacter);
-                                    },
-                                    child: ModelViewer(
-                                      key: ValueKey(selectedCharacter),
-                                      src:
-                                          'assets/characters/$selectedCharacter.glb',
-                                      alt: 'Karakter 3D $characterName',
-                                      autoPlay: true,
-                                      autoRotate: false,
-                                      cameraControls: true,
-                                      disableZoom: true,
-                                      disablePan: true,
-                                      interactionPrompt: InteractionPrompt.none,
-                                      cameraTarget: '0m 0.92m 0m',
-                                      cameraOrbit: '0deg 86deg 3.15m',
-                                      minCameraOrbit: 'auto 86deg 3.15m',
-                                      maxCameraOrbit: 'auto 86deg 3.15m',
-                                      backgroundColor: Colors.transparent,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
+                          return SizedBox(
+                            width: 220,
+                            height: 250,
+                            child: Listener(
+                              onPointerSignal: (event) {
+                                if (kIsWeb && event is PointerScrollEvent) {
+                                  event.respond(allowPlatformDefault: false);
+                                }
+                              },
+                              onPointerDown: (_) {
+                                _playCharacterSound(selectedCharacter);
+                              },
+                              child: ModelViewer(
+                                key: ValueKey('menu_$selectedCharacter'),
+                                src:
+                                    'assets/characters/$selectedCharacter.glb',
+                                alt: 'Karakter Utama',
+                                autoPlay: true,
+                                autoRotate: false,
+                                cameraControls: false,
+                                disableZoom: true,
+                                disablePan: true,
+                                interactionPrompt: InteractionPrompt.none,
+                                cameraOrbit: '0deg 78deg 2.6m',
+                                cameraTarget: '0m 0.85m 0m',
+                                backgroundColor: Colors.transparent,
+                              ),
+                            ),
                           );
                         },
                       ),
