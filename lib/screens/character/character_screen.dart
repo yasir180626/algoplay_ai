@@ -785,7 +785,7 @@ class _CharacterScreenState extends State<CharacterScreen>
               ),
             ),
           ),
-          const Text(
+          Text(
             'Skill Awal',
             style: TextStyle(
               fontSize: isCompact ? 14 : 15.5,
