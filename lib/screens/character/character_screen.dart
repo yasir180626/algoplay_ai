@@ -84,6 +84,7 @@ class _CharacterScreenState extends State<CharacterScreen>
   final Random _rng = Random();
 
   int _currentIndex = 0;
+  bool _isSwitchingCharacter = false;
 
   final List<_CharacterData> _characters = [
     const _CharacterData(
@@ -199,18 +200,26 @@ class _CharacterScreenState extends State<CharacterScreen>
     }
   }
 
-  void _changeCharacter(int step) {
-    setState(() {
-      _currentIndex = (_currentIndex + step) % _characters.length;
-      if (_currentIndex < 0) _currentIndex += _characters.length;
-    });
-    _playSound();
+  Future<void> _changeCharacter(int step) async {
+    var nextIndex = (_currentIndex + step) % _characters.length;
+    if (nextIndex < 0) nextIndex += _characters.length;
+    await _switchCharacter(nextIndex);
   }
 
-  void _selectSlot(int index) {
-    if (index == _currentIndex) return;
+  Future<void> _selectSlot(int index) async {
+    await _switchCharacter(index);
+  }
+
+  Future<void> _switchCharacter(int index) async {
+    if (_isSwitchingCharacter || index == _currentIndex) return;
+    setState(() {
+      _isSwitchingCharacter = true;
+    });
+    await Future.delayed(const Duration(milliseconds: 150));
+    if (!mounted) return;
     setState(() {
       _currentIndex = index;
+      _isSwitchingCharacter = false;
     });
     _playSound();
   }
@@ -621,6 +630,10 @@ class _CharacterScreenState extends State<CharacterScreen>
   }
 
   Widget _buildCharacterVisual(_CharacterData current) {
+    if (_isSwitchingCharacter) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
     final selectedCharacter = current.name.toLowerCase();
     return Listener(
       onPointerDown: (_) => _playSound(),
