@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:math' as math;
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_recognition_result.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 import '../../services/ai/ai_provider_manager.dart';
-import '../../services/gemini_chat_service.dart';
 import '../../utils/fullscreen_helper.dart';
 import 'emo_state.dart';
 
@@ -15,87 +18,217 @@ class EmoAiScreen extends StatefulWidget {
   State<EmoAiScreen> createState() => _EmoAiScreenState();
 }
 
-class _EmoAiScreenState extends State<EmoAiScreen> {
-  static const Color _navy = Color(0xFF071426);
-  static const Color _panel = Color(0xFF10243B);
-  static const Color _cyan = Color(0xFF00D9FF);
+class _EmoAiScreenState extends State<EmoAiScreen>
+    with TickerProviderStateMixin {
+  static const Color _navy = Color(0xFF041226);
+  static const Color _panel = Color(0xFF0B1E36);
+  static const Color _cyan = Color(0xFF00E5FF);
 
   final TextEditingController _controller = TextEditingController();
+  final ScrollController _dialogueScrollController = ScrollController();
   final AIProviderManager _aiManager = AIProviderManager();
-  final GeminiChatService _chatService = GeminiChatService(); // TTS saja
-  final AudioPlayer _audioPlayer = AudioPlayer();
-  late final StreamSubscription<void> _audioCompleteSubscription;
+  final FlutterTts _flutterTts = FlutterTts();
+  final SpeechToText _speechToText = SpeechToText();
+
+  late final AnimationController _hoverController;
+  late final AnimationController _waveController;
+
   final List<_ChatMessage> _chatHistory = [
     const _ChatMessage(
-      text: 'Halo Coder! Klik aku atau ketik pertanyaanmu di bawah ya!',
+      text: 'Halo Coder! Tanya apa saja soal algoritma atau koding, ya!',
       isEmo: true,
     ),
   ];
 
-  String _latestEmoResponse =
-      'Halo Coder! Klik aku atau ketik pertanyaanmu di bawah ya!';
-  String _emoEmotion = '😄 Ceria';
+  String _fullEmoResponse =
+      'Halo Coder! Tanya apa saja soal algoritma atau koding, ya!';
+  String _visibleEmoResponse =
+      'Halo Coder! Tanya apa saja soal algoritma atau koding, ya!';
+  String _emoStatus = 'SIAP MEMBANTU';
+
   bool _isSpeaking = false;
+  bool _isMuted = false;
   bool _isListening = false;
+  bool _speechAvailable = false;
   bool _isSending = false;
-  bool _textOnly = false;
-  Timer? _listeningTimer;
+
+  Timer? _typewriterTimer;
 
   @override
   void initState() {
     super.initState();
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
     FullscreenHelper.enableFullscreen();
     loadSelectedEmo();
-    _audioCompleteSubscription = _audioPlayer.onPlayerComplete.listen((_) {
+
+    _hoverController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    )..repeat(reverse: true);
+
+    _waveController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat();
+
+    _initVoiceEngines();
+  }
+
+  Future<void> _initVoiceEngines() async {
+    await _flutterTts.setLanguage('id-ID');
+    await _flutterTts.setSpeechRate(0.5);
+    await _flutterTts.setPitch(1.06);
+
+    _flutterTts.setStartHandler(() {
+      if (mounted) setState(() => _isSpeaking = true);
+    });
+    _flutterTts.setCompletionHandler(() {
       if (mounted) setState(() => _isSpeaking = false);
     });
+    _flutterTts.setCancelHandler(() {
+      if (mounted) setState(() => _isSpeaking = false);
+    });
+    _flutterTts.setErrorHandler((_) {
+      if (mounted) setState(() => _isSpeaking = false);
+    });
+
+    try {
+      _speechAvailable = await _speechToText.initialize(
+        onStatus: (status) {
+          if (!mounted) return;
+          if (status == 'done' || status == 'notListening') {
+            setState(() => _isListening = false);
+          }
+        },
+        onError: (_) {
+          if (mounted) setState(() => _isListening = false);
+        },
+      );
+    } catch (_) {
+      _speechAvailable = false;
+    }
   }
 
   @override
   void dispose() {
-    _listeningTimer?.cancel();
-    _audioCompleteSubscription.cancel();
+    _typewriterTimer?.cancel();
+    _hoverController.dispose();
+    _waveController.dispose();
     _controller.dispose();
-    _chatService.close();
-    unawaited(_audioPlayer.dispose());
+    _dialogueScrollController.dispose();
+    unawaited(_flutterTts.stop());
+    unawaited(_speechToText.stop());
     super.dispose();
+  }
+
+  void _startTypewriterAndSpeak(String text, {bool autoSpeak = true}) {
+    _typewriterTimer?.cancel();
+    setState(() {
+      _fullEmoResponse = text;
+      _visibleEmoResponse = '';
+    });
+
+    if (autoSpeak && !_isMuted) {
+      unawaited(_speakText(text));
+    }
+
+    int index = 0;
+    const step = 2;
+    _typewriterTimer = Timer.periodic(const Duration(milliseconds: 28), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (index >= text.length) {
+        setState(() => _visibleEmoResponse = text);
+        timer.cancel();
+        return;
+      }
+      index = math.min(index + step, text.length);
+      setState(() {
+        _visibleEmoResponse = text.substring(0, index);
+      });
+      if (_dialogueScrollController.hasClients) {
+        _dialogueScrollController.jumpTo(
+          _dialogueScrollController.position.maxScrollExtent,
+        );
+      }
+    });
+  }
+
+  String _cleanTextForSpeech(String raw) {
+    return raw
+        .replaceAll(RegExp(r'```[\s\S]*?```'), ' Berikut contoh kodenya. ')
+        .replaceAll(RegExp(r'[*_`#>]'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  Future<void> _speakText(String text) async {
+    final cleaned = _cleanTextForSpeech(text);
+    if (cleaned.isEmpty || _isMuted) return;
+    await _flutterTts.stop();
+    setState(() => _isSpeaking = true);
+    await _flutterTts.speak(cleaned);
+  }
+
+  Future<void> _toggleMute() async {
+    final nextMuted = !_isMuted;
+    setState(() => _isMuted = nextMuted);
+    if (nextMuted) {
+      await _flutterTts.stop();
+      if (mounted) setState(() => _isSpeaking = false);
+    } else {
+      await _speakText(_fullEmoResponse);
+    }
   }
 
   Future<void> _sendMessage([String? customText]) async {
     final question = (customText ?? _controller.text).trim();
     if (question.isEmpty || _isSending) return;
 
+    if (_isListening) {
+      await _speechToText.stop();
+      setState(() => _isListening = false);
+    }
+    await _flutterTts.stop();
+    _typewriterTimer?.cancel();
+
     final emo = selectedEmoCharacter.value ?? emoCharacterList.first;
     final characterName = emo['name'] as String;
     final personality = emo['personality'] as String;
 
-    // Susun riwayat chat sebagai List<Map<String,String>> dengan format OpenAI-compat
     final history = _chatHistory
         .where((m) => !m.isError)
-        .skip(1) // skip pesan sambutan awal
+        .skip(1)
         .map((m) => {
               'role': m.isEmo ? 'assistant' : 'user',
               'content': m.text,
             })
         .toList()
         .reversed
-        .take(12)
+        .take(10)
         .toList()
         .reversed
         .toList();
 
-    // Buat prompt dengan system context tentang karakter EMO
     final fullPrompt =
-        'Kamu adalah $characterName, tutor AI di aplikasi AlgoPlay. '
-        'Kepribadianmu $personality. Jawab dalam bahasa Indonesia dengan ramah, '
-        'jelas, ringkas, dan mendukung pembelajaran algoritma serta pemrograman. '
+        'Kamu adalah $characterName, tutor AI robot di aplikasi AlgoPlay. '
+        'Kepribadianmu $personality. Jawab dalam bahasa Indonesia dengan gaya percakapan '
+        'yang ramah, ringkas (maksimal 3-4 kalimat singkat agar nyaman dibaca dan didengar), '
+        'jelas, dan menyemangati belajar algoritma serta pemrograman. '
         'Pertanyaan pengguna: $question';
 
     setState(() {
       _chatHistory.add(_ChatMessage(text: question, isEmo: false));
-      _latestEmoResponse = 'EMO sedang berpikir... 🤔';
-      _emoEmotion = '🧠 Sedang menjawab';
+      _fullEmoResponse = 'Hmm, sebentar ya...';
+      _visibleEmoResponse = 'Hmm, sebentar ya...';
+      _emoStatus = 'BERPIKIR...';
       _isSending = true;
+      _isSpeaking = false;
       _controller.clear();
     });
 
@@ -107,116 +240,83 @@ class _EmoAiScreenState extends State<EmoAiScreen> {
 
       if (!mounted) return;
       setState(() {
-        _latestEmoResponse = aiResponse.text;
-        _emoEmotion = '✨ Siap membantu';
+        _emoStatus = 'BERBICARA';
         _chatHistory.add(_ChatMessage(text: aiResponse.text, isEmo: true));
       });
-    } catch (error, stackTrace) {
-      debugPrint('EMO AI gagal: $error');
-      debugPrintStack(stackTrace: stackTrace);
+      _startTypewriterAndSpeak(aiResponse.text, autoSpeak: true);
+    } catch (error) {
       if (!mounted) return;
       final errorMsg = error.toString().replaceAll('Exception: ', '');
       setState(() {
-        _latestEmoResponse = errorMsg;
-        _emoEmotion = '⚠️ Koneksi AI';
+        _emoStatus = 'GANGGUAN KONEKSI';
         _chatHistory.add(
           _ChatMessage(text: errorMsg, isEmo: true, isError: true),
         );
       });
+      _startTypewriterAndSpeak(errorMsg, autoSpeak: false);
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
   }
 
-  Future<void> _speakText(String text) async {
-    if (_isSpeaking || text.trim().isEmpty) return;
-    final emo = selectedEmoCharacter.value ?? emoCharacterList.first;
-    setState(() {
-      _textOnly = false;
-      _isSpeaking = true;
-    });
+  Future<void> _toggleMicInput() async {
+    if (_isSending) return;
 
-    try {
-      final audio = await _chatService.synthesizeSpeech(
-        text: text,
-        personality: emo['personality'] as String,
-      );
+    if (_isListening) {
+      await _speechToText.stop();
+      setState(() => _isListening = false);
+      if (_controller.text.trim().isNotEmpty) {
+        await _sendMessage();
+      }
+      return;
+    }
+
+    if (!_speechAvailable) {
+      _speechAvailable = await _speechToText.initialize();
+    }
+
+    if (!_speechAvailable) {
       if (!mounted) return;
-      await _audioPlayer.play(BytesSource(audio, mimeType: 'audio/wav'));
-    } on GeminiChatException catch (error) {
-      if (!mounted) return;
-      setState(() => _isSpeaking = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(error.message),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-    } catch (error, stackTrace) {
-      debugPrint('Pemutaran suara EMO gagal: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      if (!mounted) return;
-      setState(() => _isSpeaking = false);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
-            content: Text('Suara EMO gagal diputar. Silakan coba lagi.'),
+            content: Text('Izin mikrofon belum aktif atau perangkat tidak mendukung STT.'),
             behavior: SnackBarBehavior.floating,
           ),
         );
+      return;
     }
+
+    await _flutterTts.stop();
+    setState(() {
+      _isSpeaking = false;
+      _isListening = true;
+      _controller.clear();
+    });
+
+    await _speechToText.listen(
+      localeId: 'id_ID',
+      onResult: (SpeechRecognitionResult result) {
+        if (!mounted) return;
+        setState(() {
+          _controller.text = result.recognizedWords;
+          _controller.selection = TextSelection.fromPosition(
+            TextPosition(offset: _controller.text.length),
+          );
+        });
+        if (result.finalResult && result.recognizedWords.trim().isNotEmpty) {
+          setState(() => _isListening = false);
+          unawaited(_sendMessage(result.recognizedWords));
+        }
+      },
+    );
   }
 
   void _speakGreeting() {
     final emo = selectedEmoCharacter.value ?? emoCharacterList.first;
-    _speakText('Halo! Aku ${emo['name']}, senang bertemu denganmu!');
-  }
-
-  void _setTextOnly() {
-    setState(() {
-      _textOnly = true;
-      _isSpeaking = false;
-    });
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Mode teks saja aktif. Jawaban EMO tetap tampil di sini.',
-          ),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-  }
-
-  void _toggleMicInput() {
-    if (_isListening) {
-      _listeningTimer?.cancel();
-      setState(() => _isListening = false);
-      return;
-    }
-
-    setState(() => _isListening = true);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            '🎙️ Mode simulasi suara aktif. EMO akan menerima contoh pertanyaan.',
-          ),
-          behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 2),
-        ),
-      );
-
-    _listeningTimer = Timer(const Duration(seconds: 2), () {
-      if (!mounted || !_isListening) return;
-      setState(() => _isListening = false);
-      _sendMessage('Bagaimana cara belajar algoritma dengan cepat?');
-    });
+    final greeting = 'Halo! Aku ${emo['name']}. Ada kode yang ingin kita bahas?';
+    _startTypewriterAndSpeak(greeting, autoSpeak: true);
   }
 
   Future<void> _showEmoPickerModal() async {
@@ -230,7 +330,7 @@ class _EmoAiScreenState extends State<EmoAiScreen> {
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -242,13 +342,13 @@ class _EmoAiScreenState extends State<EmoAiScreen> {
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 const Text(
-                  'PILIH KARAKTER EMO AI',
+                  'PILIH TUTOR AI',
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
-                    letterSpacing: 1,
+                    letterSpacing: 1.2,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -265,12 +365,14 @@ class _EmoAiScreenState extends State<EmoAiScreen> {
   Widget _characterChoice(Map<String, dynamic> emo, BuildContext sheetContext) {
     final color = emo['color'] as Color;
     final imageAsset = emo['imageAsset'] as String;
-    return ValueListenableBuilder<Map<String, dynamic>?>(
+    return ValueListenableBuilder?>(
       valueListenable: selectedEmoCharacter,
       builder: (context, selected, child) {
         final isSelected = selected?['id'] == emo['id'];
         return Card(
-          color: isSelected ? color.withOpacity(0.12) : Colors.transparent,
+          color: isSelected
+              ? color.withValues(alpha: 0.14)
+              : Colors.transparent,
           elevation: 0,
           margin: const EdgeInsets.symmetric(vertical: 3),
           shape: RoundedRectangleBorder(
@@ -278,14 +380,15 @@ class _EmoAiScreenState extends State<EmoAiScreen> {
             side: BorderSide(color: isSelected ? color : Colors.white12),
           ),
           child: ListTile(
+            dense: true,
             leading: SizedBox(
-              width: 42,
-              height: 48,
+              width: 38,
+              height: 42,
               child: Image.asset(
                 imageAsset,
                 fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) =>
-                    Icon(emo['icon'] as IconData, color: color, size: 34),
+                errorBuilder: (_, __, ___) =>
+                    Icon(emo['icon'] as IconData, color: color, size: 30),
               ),
             ),
             title: Text(
@@ -303,20 +406,10 @@ class _EmoAiScreenState extends State<EmoAiScreen> {
                 ? Icon(Icons.check_circle_rounded, color: color)
                 : null,
             onTap: () async {
-              try {
-                await saveSelectedEmo(emo);
-                if (!sheetContext.mounted) return;
-                Navigator.of(sheetContext).pop();
-              } catch (error, stackTrace) {
-                debugPrint('Gagal menyimpan karakter EMO: $error');
-                debugPrintStack(stackTrace: stackTrace);
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Karakter EMO gagal disimpan. Coba lagi.'),
-                  ),
-                );
-              }
+              await saveSelectedEmo(emo);
+              if (!sheetContext.mounted) return;
+              Navigator.of(sheetContext).pop();
+              _speakGreeting();
             },
           ),
         );
@@ -335,18 +428,18 @@ class _EmoAiScreenState extends State<EmoAiScreen> {
       builder: (context) {
         return SafeArea(
           child: SizedBox(
-            height: MediaQuery.sizeOf(context).height * 0.72,
+            height: MediaQuery.sizeOf(context).height * 0.76,
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 8, 10),
+                  padding: const EdgeInsets.fromLTRB(18, 14, 10, 8),
                   child: Row(
                     children: [
                       const Icon(Icons.forum_rounded, color: _cyan),
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
-                          'RIWAYAT CHAT',
+                          'RIWAYAT PERCAKAPAN',
                           style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
@@ -355,7 +448,6 @@ class _EmoAiScreenState extends State<EmoAiScreen> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Tutup riwayat',
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(Icons.close, color: Colors.white70),
                       ),
@@ -388,8 +480,8 @@ class _EmoAiScreenState extends State<EmoAiScreen> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.12),
-          border: Border.all(color: color.withOpacity(0.55)),
+          color: color.withValues(alpha: 0.12),
+          border: Border.all(color: color.withValues(alpha: 0.5)),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
@@ -400,403 +492,483 @@ class _EmoAiScreenState extends State<EmoAiScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _navy,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_navy, Color(0xFF0A1D35), Color(0xFF10183A)],
-          ),
-        ),
-        child: SafeArea(
-          child: ValueListenableBuilder<Map<String, dynamic>?>(
-            valueListenable: selectedEmoCharacter,
-            builder: (context, emo, child) {
-              final currentEmo = emo ?? emoCharacterList.first;
-              final color = currentEmo['color'] as Color;
-              return Column(
-                children: [
-                  _topBar(currentEmo, color),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final isShort = constraints.maxHeight < 330;
-                        final compactWidth = constraints.maxWidth < 520;
-                        final characterWidth = compactWidth
-                            ? constraints.maxWidth * 0.36
-                            : constraints.maxWidth * 0.42;
-                        return Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: compactWidth ? 10 : 22,
-                            vertical: isShort ? 4 : 12,
-                          ),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: characterWidth,
-                                child: _characterStage(
-                                  currentEmo,
-                                  color,
-                                  constraints.maxHeight,
-                                  isShort,
-                                ),
-                              ),
-                              SizedBox(width: compactWidth ? 10 : 18),
-                              Expanded(
-                                child: _speechPanel(
-                                  color,
-                                  compactWidth,
-                                  isShort,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  _inputArea(
-                    color,
-                    compactWidth: MediaQuery.sizeOf(context).width < 520,
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _topBar(Map<String, dynamic> emo, Color color) {
-    return Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: _panel.withOpacity(0.92),
-        border: const Border(bottom: BorderSide(color: Colors.white10)),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Kembali',
-            onPressed: () => Navigator.maybePop(context),
-            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-          ),
-          const Icon(Icons.auto_awesome_rounded, color: _cyan, size: 19),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'EMO AI · ${emo['name']}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Riwayat Chat',
-            onPressed: _showChatHistory,
-            icon: const Icon(Icons.history_rounded, color: Colors.white70),
-          ),
-          const SizedBox(width: 4),
-          ElevatedButton.icon(
-            onPressed: _showEmoPickerModal,
-            icon: const Icon(Icons.swap_horiz_rounded, size: 17),
-            label: const Text('Ganti EMO'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: color,
-              foregroundColor: _navy,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              textStyle: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-        ],
-      ),
-    );
-  }
-
-  Widget _characterStage(
-    Map<String, dynamic> emo,
-    Color color,
-    double availableHeight,
-    bool isShort,
-  ) {
-    final imageHeight = (availableHeight * (isShort ? 0.72 : 0.88))
-        .clamp(100.0, 420.0)
-        .toDouble();
-    return GestureDetector(
-      onTap: _speakGreeting,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Center(
-              child: Container(
-                constraints: BoxConstraints(maxHeight: imageHeight),
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: color.withOpacity(0.2),
-                      blurRadius: 34,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-                child: Image.asset(
-                  emo['imageAsset'] as String,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => Icon(
-                    emo['icon'] as IconData,
-                    color: color,
-                    size: imageHeight * 0.62,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 5),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.13),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: color.withOpacity(0.4)),
-            ),
-            child: Text(
-              _emoEmotion,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: color,
-                fontSize: isShort ? 10 : 12,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            'Ketuk EMO untuk menyapa',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.55),
-              fontSize: isShort ? 9 : 10,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _speechPanel(Color color, bool compactWidth, bool isShort) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
+  // ==========================================
+  // LATAR BELAKANG PANGGUNG (SAMA DENGAN CHARACTER SCREEN)
+  // ==========================================
+  Widget _buildStageBackground(Color accentColor) {
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        Row(
-          children: [
-            Icon(Icons.chat_bubble_rounded, color: color, size: 17),
-            const SizedBox(width: 6),
-            Text(
-              'PESAN EMO',
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.bold,
-                fontSize: compactWidth ? 10 : 12,
-                letterSpacing: 1,
-              ),
-            ),
-            const Spacer(),
-            if (_isSending)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 12,
-                    height: 12,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(color),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Menghubungkan AI...',
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 10,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-              ),
-            if (_textOnly)
-              const Icon(
-                Icons.subtitles_rounded,
-                color: Colors.white54,
-                size: 17,
-              ),
-          ],
+        Image.asset(
+          'assets/backgrounds/05_main_menu.png',
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Image.asset(
+            'assets/backgrounds/03_title_screen.png',
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const ColoredBox(color: _navy),
+          ),
         ),
-        SizedBox(height: isShort ? 6 : 10),
-        Flexible(
-          child: Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(isShort ? 10 : (compactWidth ? 12 : 18)),
-            decoration: BoxDecoration(
-              color: _panel.withOpacity(0.9),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: color.withOpacity(0.75), width: 1.4),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withOpacity(0.09),
-                  blurRadius: 18,
-                  spreadRadius: 1,
-                ),
+        Container(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment.center,
+              radius: 1.12,
+              colors: [
+                accentColor.withValues(alpha: 0.08),
+                const Color(0xFF041226).withValues(alpha: 0.62),
+                const Color(0xFF020914).withValues(alpha: 0.88),
               ],
             ),
-            child: SingleChildScrollView(
-              child: Text(
-                _latestEmoResponse,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: compactWidth ? 12 : 15,
-                  height: 1.45,
-                ),
-              ),
-            ),
           ),
         ),
-        SizedBox(height: isShort ? 6 : 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            OutlinedButton.icon(
-              onPressed: () => _speakText(_latestEmoResponse),
-              icon: Icon(
-                _isSpeaking
-                    ? Icons.volume_up_rounded
-                    : Icons.play_arrow_rounded,
-                size: 16,
-              ),
-              label: const Text('Putar Suara 🔊'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: color,
-                side: BorderSide(color: color.withOpacity(0.55)),
-                padding: EdgeInsets.symmetric(
-                  horizontal: compactWidth ? 8 : 12,
-                  vertical: 7,
-                ),
-                textStyle: TextStyle(fontSize: compactWidth ? 10 : 12),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: _setTextOnly,
-              icon: const Icon(Icons.text_fields_rounded, size: 16),
-              label: const Text('Teks Saja 💬'),
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.white70,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-                textStyle: TextStyle(fontSize: compactWidth ? 10 : 12),
-              ),
-            ),
-          ],
-        ),
+        CustomPaint(painter: _CyberGridPainter(accentColor: accentColor)),
       ],
     );
   }
 
-  Widget _inputArea(Color color, {required bool compactWidth}) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        compactWidth ? 6 : 14,
-        7,
-        compactWidth ? 6 : 14,
-        7,
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _navy,
+      resizeToAvoidBottomInset: true,
+      body: ValueListenableBuilder?>(
+        valueListenable: selectedEmoCharacter,
+        builder: (context, emo, child) {
+          final currentEmo = emo ?? emoCharacterList.first;
+          final accentColor = currentEmo['color'] as Color;
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              _buildStageBackground(accentColor),
+              SafeArea(
+                child: Column(
+                  children: [
+                    _buildTopHud(currentEmo, accentColor),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final w = constraints.maxWidth;
+                          final h = constraints.maxHeight;
+                          final robotSize = (h * 0.64).clamp(120.0, 250.0);
+
+                          return Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              // 1. PEDESTAL HOLOGRAM DI TENGAH BAWAH ROBOT
+                              Positioned(
+                                bottom: h * 0.05,
+                                child: _buildHologramPedestal(
+                                  accentColor,
+                                  robotSize * 1.15,
+                                ),
+                              ),
+
+                              // 2. ROBOT DI TENGAH LAYAR (MELAYANG LEMBUT)
+                              Positioned(
+                                bottom: h * 0.13,
+                                child: GestureDetector(
+                                  onTap: _speakGreeting,
+                                  child: AnimatedBuilder(
+                                    animation: _hoverController,
+                                    builder: (context, child) {
+                                      final dy = math.sin(
+                                            _hoverController.value * math.pi,
+                                          ) *
+                                          -8.0;
+                                      return Transform.translate(
+                                        offset: Offset(0, dy),
+                                        child: child,
+                                      );
+                                    },
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        Container(
+                                          width: robotSize * 0.9,
+                                          height: robotSize * 0.9,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: accentColor.withValues(
+                                                  alpha: _isSpeaking ? 0.34 : 0.18,
+                                                ),
+                                                blurRadius: _isSpeaking ? 44 : 28,
+                                                spreadRadius: 4,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        SizedBox(
+                                          width: robotSize,
+                                          height: robotSize,
+                                          child: Image.asset(
+                                            currentEmo['imageAsset'] as String,
+                                            fit: BoxFit.contain,
+                                            errorBuilder: (_, __, ___) => Icon(
+                                              currentEmo['icon'] as IconData,
+                                              color: accentColor,
+                                              size: robotSize * 0.72,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              // 3. TEKS DIALOG HOLOGRAM MELAYANG TANPA BINGKAI (ATAS SAMPING KEPALA)
+                              Positioned(
+                                top: h * 0.04,
+                                left: w * 0.56,
+                                right: 24,
+                                bottom: h * 0.24,
+                                child: _buildFramelessFloatingDialogue(
+                                  accentColor,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    _buildBottomInputDock(accentColor),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
+    );
+  }
+
+  Widget _buildTopHud(Map<String, dynamic> emo, Color accentColor) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 2),
+      child: Container(
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: _panel.withValues(alpha: 0.62),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accentColor.withValues(alpha: 0.28)),
+        ),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Kembali',
+              onPressed: () => Navigator.maybePop(context),
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
+            ),
+            const Spacer(),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '${(emo['name'] as String).toUpperCase()} TUTOR',
+                  style: TextStyle(
+                    color: accentColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    letterSpacing: 1.4,
+                    shadows: [
+                      Shadow(
+                        color: accentColor.withValues(alpha: 0.6),
+                        blurRadius: 10,
+                      ),
+                    ],
+                  ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: _isListening ? Colors.redAccent : accentColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      _isListening ? 'MENDENGARKAN...' : _emoStatus,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 9,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const Spacer(),
+            IconButton(
+              tooltip: _isMuted ? 'Nyalakan suara' : 'Bisukan suara',
+              onPressed: _toggleMute,
+              icon: Icon(
+                _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                color: _isMuted ? Colors.white54 : accentColor,
+                size: 20,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Riwayat Percakapan',
+              onPressed: _showChatHistory,
+              icon: const Icon(
+                Icons.history_rounded,
+                color: Colors.white70,
+                size: 20,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Ganti Karakter AI',
+              onPressed: _showEmoPickerModal,
+              icon: Icon(
+                Icons.swap_horiz_rounded,
+                color: accentColor,
+                size: 21,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHologramPedestal(Color accentColor, double width) {
+    return Container(
+      width: width,
+      height: width * 0.24,
       decoration: BoxDecoration(
-        color: _panel.withOpacity(0.96),
-        border: const Border(top: BorderSide(color: Colors.white10)),
+        borderRadius: BorderRadius.all(Radius.elliptical(width, width * 0.24)),
+        gradient: RadialGradient(
+          colors: [
+            accentColor.withValues(alpha: 0.45),
+            accentColor.withValues(alpha: 0.12),
+            Colors.transparent,
+          ],
+        ),
+        border: Border.all(
+          color: accentColor.withValues(alpha: 0.55),
+          width: 1.4,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 12,
-            offset: const Offset(0, -3),
+            color: accentColor.withValues(alpha: 0.35),
+            blurRadius: 24,
+            spreadRadius: 2,
           ),
         ],
       ),
-      child: Row(
+    );
+  }
+
+  // ==========================================
+  // TEKS JAWABAN MELAYANG TANPA FRAME (FRAMELESS HOLOGRAM)
+  // ==========================================
+  Widget _buildFramelessFloatingDialogue(Color accentColor) {
+    return GestureDetector(
+      onTap: () => _speakText(_fullEmoResponse),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            tooltip: _isListening ? 'Hentikan mikrofon' : 'Tanya dengan suara',
-            onPressed: _isSending ? null : _toggleMicInput,
-            icon: Icon(
-              _isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
-              color: _isListening ? Colors.redAccent : color,
-            ),
-          ),
-          Expanded(
-            child: TextField(
-              controller: _controller,
-              readOnly: _isSending,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => _sendMessage(),
-              style: const TextStyle(color: Colors.white, fontSize: 13),
-              decoration: InputDecoration(
-                hintText: _isSending
-                    ? 'EMO sedang memproses jawaban...'
-                    : (_isListening
-                        ? 'Mendengarkan (simulasi)...'
-                        : 'Ketik pertanyaan untuk EMO...'),
-                hintStyle: const TextStyle(color: Colors.white38, fontSize: 12),
-                filled: true,
-                fillColor: _navy,
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
+          // Gelombang suara indikator saat robot berbicara
+          Row(
+            children: [
+              _buildSoundWaveIndicator(accentColor),
+              const SizedBox(width: 8),
+              if (_isSending)
+                SizedBox(
+                  width: 12,
+                  height: 12,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: accentColor,
+                  ),
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(13),
-                  borderSide: BorderSide.none,
+            ],
+          ),
+          const SizedBox(height: 6),
+          // Teks melayang bebas di udara tanpa kotak/border
+          Flexible(
+            child: SingleChildScrollView(
+              controller: _dialogueScrollController,
+              child: Text(
+                _visibleEmoResponse,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  height: 1.45,
+                  shadows: [
+                    const Shadow(
+                      color: Colors.black,
+                      blurRadius: 12,
+                      offset: Offset(0, 2),
+                    ),
+                    Shadow(
+                      color: accentColor.withValues(alpha: 0.72),
+                      blurRadius: 16,
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 5),
-          IconButton.filled(
-            tooltip: _isSending ? 'Sedang memproses...' : 'Kirim',
-            onPressed: _isSending ? null : () => _sendMessage(),
-            style: IconButton.styleFrom(
-              backgroundColor: color,
-              foregroundColor: _navy,
-            ),
-            icon: _isSending
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(_navy),
-                    ),
-                  )
-                : const Icon(Icons.send_rounded, size: 19),
-          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSoundWaveIndicator(Color accentColor) {
+    return AnimatedBuilder(
+      animation: _waveController,
+      builder: (context, _) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(5, (i) {
+            final phase = (_waveController.value * 2 * math.pi) + (i * 0.9);
+            final barHeight = _isSpeaking
+                ? 5.0 + (math.sin(phase).abs() * 11.0)
+                : 4.0;
+            return Container(
+              width: 3,
+              height: barHeight,
+              margin: const EdgeInsets.only(right: 3),
+              decoration: BoxDecoration(
+                color: _isSpeaking
+                    ? accentColor
+                    : accentColor.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(3),
+                boxShadow: _isSpeaking
+                    ? [
+                        BoxShadow(
+                          color: accentColor.withValues(alpha: 0.7),
+                          blurRadius: 6,
+                        ),
+                      ]
+                    : null,
+              ),
+            );
+          }),
+        );
+      },
+    );
+  }
+
+  Widget _buildBottomInputDock(Color accentColor) {
+    final maxBarWidth = math.min(MediaQuery.sizeOf(context).width * 0.68, 560.0);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      child: Center(
+        child: Container(
+          width: maxBarWidth,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: _panel.withValues(alpha: 0.78),
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(
+              color: _isListening
+                  ? Colors.redAccent
+                  : accentColor.withValues(alpha: 0.45),
+              width: 1.3,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: (_isListening ? Colors.redAccent : accentColor)
+                    .withValues(alpha: 0.18),
+                blurRadius: 18,
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              // Tombol Mikrofon (Voice Input)
+              GestureDetector(
+                onTap: _toggleMicInput,
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _isListening
+                        ? Colors.redAccent
+                        : accentColor.withValues(alpha: 0.2),
+                    border: Border.all(
+                      color: _isListening ? Colors.redAccent : accentColor,
+                    ),
+                  ),
+                  child: Icon(
+                    _isListening ? Icons.graphic_eq_rounded : Icons.mic_rounded,
+                    color: _isListening ? Colors.white : accentColor,
+                    size: 20,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Kolom Ketik Pertanyaan
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  readOnly: _isSending,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _sendMessage(),
+                  style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                  decoration: InputDecoration(
+                    hintText: _isListening
+                        ? 'Silakan bicara sekarang...'
+                        : 'Tanyakan sesuatu pada AI Tutor...',
+                    hintStyle: const TextStyle(
+                      color: Colors.white54,
+                      fontSize: 13,
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              // Tombol Kirim
+              GestureDetector(
+                onTap: _isSending ? null : () => _sendMessage(),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [accentColor, const Color(0xFF7C4DFF)],
+                    ),
+                  ),
+                  child: _isSending
+                      ? const Padding(
+                          padding: EdgeInsets.all(10),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.send_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -812,4 +984,28 @@ class _ChatMessage {
   final String text;
   final bool isEmo;
   final bool isError;
+}
+
+class _CyberGridPainter extends CustomPainter {
+  final Color accentColor;
+  const _CyberGridPainter({required this.accentColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = accentColor.withValues(alpha: 0.05)
+      ..strokeWidth = 1;
+
+    const step = 42.0;
+    for (double x = 0; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+    for (double y = 0; y < size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CyberGridPainter oldDelegate) =>
+      oldDelegate.accentColor != accentColor;
 }
