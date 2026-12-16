@@ -745,7 +745,8 @@ class _CharacterScreenState extends State<CharacterScreen>
   Widget _buildSkillPanel(_CharacterData current, bool isCompact) {
     return Container(
       width: 224,
-      padding: EdgeInsets.fromLTRB(12, isCompact ? 8 : 12, 12, isCompact ? 8 : 14),
+      padding:
+          EdgeInsets.fromLTRB(12, isCompact ? 8 : 12, 12, isCompact ? 8 : 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
         gradient: const LinearGradient(

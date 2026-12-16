@@ -1,4 +1,3 @@
-
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -172,8 +171,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                               },
                               child: ModelViewer(
                                 key: ValueKey('menu_$selectedCharacter'),
-                                src:
-                                    'assets/characters/$selectedCharacter.glb',
+                                src: 'assets/characters/$selectedCharacter.glb',
                                 alt: 'Karakter Utama',
                                 autoPlay: true,
                                 autoRotate: false,
