@@ -38,8 +38,9 @@ class ProgressService {
 
     // Jika misi sudah pernah diselesaikan sebelumnya, batalkan penambahan XP
     if (currentCompleted.contains(missionId)) {
-      debugPrint('PROTEKSI XP: Misi $missionId sudah pernah diklaim sebelumnya.');
-      return false; 
+      debugPrint(
+          'PROTEKSI XP: Misi $missionId sudah pernah diklaim sebelumnya.');
+      return false;
     }
 
     // 1. Tandai Misi Selesai

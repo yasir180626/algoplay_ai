@@ -30,6 +30,8 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
   int _selectedCategory = 0;
   String _language = 'Bahasa Indonesia';
   String _graphics = 'Tinggi';
+  String _controlMode = 'Sentuh';
+  bool _autoSave = true;
   bool _soundEnabled = true;
   bool _musicEnabled = true;
   bool _aiTutorEnabled = true;
@@ -38,6 +40,7 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
   bool _isLoading = true;
   bool _isCheckingAi = false;
   String? _aiStatus;
+  String _serverStatus = 'SERVER: BELUM DIUJI';
   DateTime _now = DateTime.now();
   Timer? _clockTimer;
 
@@ -57,47 +60,85 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
   }
 
   Future<void> _loadSettings() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      _language = prefs.getString('game_settings_language') ?? _language;
-      _graphics = prefs.getString('game_settings_graphics') ?? _graphics;
-      _soundEnabled = prefs.getBool('game_settings_sound') ?? _soundEnabled;
-      _musicEnabled = prefs.getBool('game_settings_music') ?? _musicEnabled;
-      _aiTutorEnabled = prefs.getBool('game_settings_ai_tutor') ?? _aiTutorEnabled;
-      _volume = prefs.getDouble('game_settings_volume') ?? _volume;
-      _brightness = prefs.getDouble('game_settings_brightness') ?? _brightness;
-      _isLoading = false;
-    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _language = prefs.getString('game_settings_language') ?? _language;
+        _graphics = prefs.getString('game_settings_graphics') ?? _graphics;
+        _controlMode =
+            prefs.getString('game_settings_control_mode') ?? _controlMode;
+        _autoSave = prefs.getBool('game_settings_auto_save') ?? _autoSave;
+        _soundEnabled = prefs.getBool('game_settings_sound') ?? _soundEnabled;
+        _musicEnabled = prefs.getBool('game_settings_music') ?? _musicEnabled;
+        _aiTutorEnabled =
+            prefs.getBool('game_settings_ai_tutor') ?? _aiTutorEnabled;
+        _volume = prefs.getDouble('game_settings_volume') ?? _volume;
+        _brightness =
+            prefs.getDouble('game_settings_brightness') ?? _brightness;
+        _isLoading = false;
+      });
+    } catch (error, stackTrace) {
+      debugPrint('Gagal memuat pengaturan permainan: $error\n$stackTrace');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      _showMessage('Pengaturan gagal dimuat. Nilai bawaan akan digunakan.');
+    }
   }
 
   Future<void> _saveSettings() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('game_settings_language', _language);
-    await prefs.setString('game_settings_graphics', _graphics);
-    await prefs.setBool('game_settings_sound', _soundEnabled);
-    await prefs.setBool('game_settings_music', _musicEnabled);
-    await prefs.setBool('game_settings_ai_tutor', _aiTutorEnabled);
-    await prefs.setDouble('game_settings_volume', _volume);
-    await prefs.setDouble('game_settings_brightness', _brightness);
-    if (mounted) _showMessage('Pengaturan berhasil disimpan.');
+    if (await _persistPreferences() && mounted) {
+      _showMessage('Pengaturan berhasil disimpan.');
+    }
+  }
+
+  Future<bool> _persistPreferences() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('game_settings_language', _language);
+      await prefs.setString('game_settings_graphics', _graphics);
+      await prefs.setString('game_settings_control_mode', _controlMode);
+      await prefs.setBool('game_settings_auto_save', _autoSave);
+      await prefs.setBool('game_settings_sound', _soundEnabled);
+      await prefs.setBool('game_settings_music', _musicEnabled);
+      await prefs.setBool('game_settings_ai_tutor', _aiTutorEnabled);
+      await prefs.setDouble('game_settings_volume', _volume);
+      await prefs.setDouble('game_settings_brightness', _brightness);
+      return true;
+    } catch (error, stackTrace) {
+      debugPrint('Gagal menyimpan pengaturan permainan: $error\n$stackTrace');
+      if (mounted) _showMessage('Gagal menyimpan pengaturan.');
+      return false;
+    }
+  }
+
+  void _updateSetting(VoidCallback update) {
+    setState(update);
+    if (_autoSave) unawaited(_persistPreferences());
   }
 
   Future<void> _checkAiConnection() async {
     setState(() {
       _isCheckingAi = true;
       _aiStatus = null;
+      _serverStatus = 'SERVER: MENGUJI';
     });
     try {
       await AIProviderManager().generateResponse(
         prompt: 'Balas hanya dengan kata OK.',
       );
       if (mounted) {
-        setState(() => _aiStatus = 'Koneksi AI berhasil.');
+        setState(() {
+          _aiStatus = 'Koneksi AI berhasil.';
+          _serverStatus = 'SERVER: ONLINE';
+        });
       }
     } catch (error) {
       if (mounted) {
-        setState(() => _aiStatus = 'Koneksi AI gagal: $error');
+        setState(() {
+          _aiStatus = 'Koneksi AI gagal: $error';
+          _serverStatus = 'SERVER: OFFLINE';
+        });
       }
     } finally {
       if (mounted) setState(() => _isCheckingAi = false);
@@ -155,13 +196,14 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
               padding: EdgeInsets.all(compact ? 10 : 18),
               child: Column(
                 children: [
-                  _buildHeader(compact),
+                  _buildHeader(compact, constraints.maxWidth < 560),
                   SizedBox(height: compact ? 10 : 16),
                   Expanded(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SizedBox(width: sidebarWidth, child: _buildSidebar(compact)),
+                        SizedBox(
+                            width: sidebarWidth, child: _buildSidebar(compact)),
                         const SizedBox(width: 14),
                         Expanded(child: _buildSettingsPane(compact)),
                       ],
@@ -178,12 +220,14 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
     );
   }
 
-  Widget _buildHeader(bool compact) {
+  Widget _buildHeader(bool compact, bool narrow) {
     final time =
         '${_now.hour.toString().padLeft(2, '0')}:${_now.minute.toString().padLeft(2, '0')}';
+    final serverLabel = _serverStatus.replaceFirst('SERVER: ', '');
     return Row(
       children: [
-        _iconButton(Icons.arrow_back_rounded, 'Kembali', () => Navigator.maybePop(context)),
+        _iconButton(Icons.arrow_back_rounded, 'Kembali',
+            () => Navigator.maybePop(context)),
         SizedBox(width: compact ? 10 : 16),
         const Text(
           'SETTINGS',
@@ -196,10 +240,10 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
         ),
         const Spacer(),
         Text(
-          '$time  •  SERVER ONLINE',
-          style: const TextStyle(
+          '$time  •  ${narrow ? serverLabel : _serverStatus}',
+          style: TextStyle(
             color: Color(0xFF8DA8C4),
-            fontSize: 11,
+            fontSize: narrow ? 9 : 11,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.6,
           ),
@@ -208,7 +252,8 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
         _iconButton(
           Icons.help_outline_rounded,
           'Bantuan',
-          () => _showMessage('Pilih kategori lalu ubah pengaturan yang tersedia.'),
+          () => _showMessage(
+              'Pilih kategori lalu ubah pengaturan yang tersedia.'),
         ),
       ],
     );
@@ -248,7 +293,10 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
             color: selected ? _cyan.withValues(alpha: 0.55) : Colors.white10,
           ),
           boxShadow: selected
-              ? [BoxShadow(color: _cyan.withValues(alpha: 0.12), blurRadius: 14)]
+              ? [
+                  BoxShadow(
+                      color: _cyan.withValues(alpha: 0.12), blurRadius: 14)
+                ]
               : null,
         ),
         child: Row(
@@ -313,16 +361,18 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
         _switchRow(
           'Simpan otomatis',
           'Simpan pengaturan setelah perubahan',
-          true,
-          (_) {},
-          enabled: false,
+          _autoSave,
+          (value) {
+            setState(() => _autoSave = value);
+            unawaited(_persistPreferences());
+          },
         ),
         SizedBox(height: compact ? 4 : 12),
         _diamondOptionGroup(
-          title: 'Kecepatan antarmuka',
-          options: const ['Standar', 'Responsif'],
-          value: 'Responsif',
-          onChanged: (_) {},
+          title: 'Metode kontrol',
+          options: const ['Sentuh', 'Keyboard'],
+          value: _controlMode,
+          onChanged: (value) => _updateSetting(() => _controlMode = value),
         ),
       ],
     );
@@ -338,12 +388,12 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
           title: 'Preset grafis',
           options: const ['Rendah', 'Sedang', 'Tinggi'],
           value: _graphics,
-          onChanged: (value) => setState(() => _graphics = value),
+          onChanged: (value) => _updateSetting(() => _graphics = value),
         ),
         _sliderSetting(
           'Kecerahan',
           _brightness,
-          (value) => setState(() => _brightness = value),
+          (value) => _updateSetting(() => _brightness = value),
           compact,
         ),
       ],
@@ -360,18 +410,18 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
           'Efek suara',
           'Suara tombol dan karakter',
           _soundEnabled,
-          (value) => setState(() => _soundEnabled = value),
+          (value) => _updateSetting(() => _soundEnabled = value),
         ),
         _switchRow(
           'Musik latar',
           'Musik selama bermain',
           _musicEnabled,
-          (value) => setState(() => _musicEnabled = value),
+          (value) => _updateSetting(() => _musicEnabled = value),
         ),
         _sliderSetting(
           'Volume utama',
           _volume,
-          (value) => setState(() => _volume = value),
+          (value) => _updateSetting(() => _volume = value),
           compact,
         ),
       ],
@@ -388,7 +438,7 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
           'EMO AI Tutor',
           'Aktifkan bantuan belajar berbasis AI',
           _aiTutorEnabled,
-          (value) => setState(() => _aiTutorEnabled = value),
+          (value) => _updateSetting(() => _aiTutorEnabled = value),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
@@ -421,16 +471,8 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
       children: [
         _sectionTitle('AKUN', 'Pengaturan akun dan data permainan'),
         _dividerLabel('DATA LOKAL'),
-        _switchRow(
-          'Simpan preferensi di perangkat',
-          'Pengaturan tersimpan secara lokal',
-          true,
-          (_) {},
-          enabled: false,
-        ),
-        const SizedBox(height: 10),
         const Text(
-          'Reset progres menghapus XP, level, dan misi yang tersimpan di perangkat ini.',
+          'Preferensi disimpan secara lokal di perangkat. Reset progres hanya menghapus XP, level, dan misi selesai.',
           style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.4),
         ),
       ],
@@ -451,7 +493,8 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
           ),
         ),
         const SizedBox(height: 3),
-        Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+        Text(subtitle,
+            style: const TextStyle(color: Colors.white60, fontSize: 11)),
       ],
     );
   }
@@ -542,9 +585,8 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
     String title,
     String subtitle,
     bool value,
-    ValueChanged<bool> onChanged, {
-    bool enabled = true,
-  }) {
+    ValueChanged<bool> onChanged,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -553,24 +595,23 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(color: Colors.white, fontSize: 12)),
-                Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                Text(title,
+                    style: const TextStyle(color: Colors.white, fontSize: 12)),
+                Text(subtitle,
+                    style:
+                        const TextStyle(color: Colors.white54, fontSize: 10)),
               ],
             ),
           ),
-          _pillSwitch(value, onChanged, enabled: enabled),
+          _pillSwitch(value, onChanged),
         ],
       ),
     );
   }
 
-  Widget _pillSwitch(
-    bool value,
-    ValueChanged<bool> onChanged, {
-    bool enabled = true,
-  }) {
+  Widget _pillSwitch(bool value, ValueChanged<bool> onChanged) {
     return InkWell(
-      onTap: enabled ? () => onChanged(!value) : null,
+      onTap: () => onChanged(!value),
       borderRadius: BorderRadius.circular(20),
       child: Container(
         width: 72,
@@ -606,7 +647,11 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
                   shape: BoxShape.circle,
                   color: value ? _cyan : Colors.white54,
                   boxShadow: value
-                      ? [BoxShadow(color: _cyan.withValues(alpha: 0.45), blurRadius: 8)]
+                      ? [
+                          BoxShadow(
+                              color: _cyan.withValues(alpha: 0.45),
+                              blurRadius: 8)
+                        ]
                       : null,
                 ),
               ),
@@ -630,8 +675,12 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
         children: [
           Row(
             children: [
-              Expanded(child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 12))),
-              Text('${(value * 100).round()}%', style: const TextStyle(color: _cyan, fontSize: 11)),
+              Expanded(
+                  child: Text(title,
+                      style:
+                          const TextStyle(color: Colors.white, fontSize: 12))),
+              Text('${(value * 100).round()}%',
+                  style: const TextStyle(color: _cyan, fontSize: 11)),
             ],
           ),
           SliderTheme(
@@ -651,7 +700,8 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
 
   Widget _languageDropdown() {
     return DropdownButtonFormField<String>(
-      value: _language,
+      key: ValueKey(_language),
+      initialValue: _language,
       dropdownColor: _panel,
       style: const TextStyle(color: Colors.white, fontSize: 12),
       decoration: InputDecoration(
@@ -661,11 +711,12 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(9)),
       ),
       items: const [
-        DropdownMenuItem(value: 'Bahasa Indonesia', child: Text('Bahasa Indonesia')),
+        DropdownMenuItem(
+            value: 'Bahasa Indonesia', child: Text('Bahasa Indonesia')),
         DropdownMenuItem(value: 'English', child: Text('English')),
       ],
       onChanged: (value) {
-        if (value != null) setState(() => _language = value);
+        if (value != null) _updateSetting(() => _language = value);
       },
     );
   }
@@ -705,7 +756,8 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
                     onPressed: _confirmResetProgress,
                     icon: const Icon(Icons.restart_alt_rounded, size: 16),
                     label: const Text('Reset Progres'),
-                    style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+                    style:
+                        TextButton.styleFrom(foregroundColor: Colors.redAccent),
                   ),
                 ],
               ),

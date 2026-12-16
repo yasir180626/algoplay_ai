@@ -656,16 +656,4 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       ),
     );
   }
-
-  // ===========================================================
-  // COMING SOON SNACKBAR
-  // ===========================================================
-  void _showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature sedang dalam tahap pengembangan.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
 }
