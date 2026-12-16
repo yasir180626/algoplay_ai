@@ -148,7 +148,8 @@ class _EmoAiScreenState extends State<EmoAiScreen>
 
     int index = 0;
     const step = 2;
-    _typewriterTimer = Timer.periodic(const Duration(milliseconds: 28), (timer) {
+    _typewriterTimer =
+        Timer.periodic(const Duration(milliseconds: 28), (timer) {
       if (!mounted) {
         timer.cancel();
         return;
@@ -326,7 +327,8 @@ class _EmoAiScreenState extends State<EmoAiScreen>
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
-            content: Text('Izin mikrofon belum aktif atau perangkat tidak mendukung STT.'),
+            content: Text(
+                'Izin mikrofon belum aktif atau perangkat tidak mendukung STT.'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -361,7 +363,8 @@ class _EmoAiScreenState extends State<EmoAiScreen>
 
   void _speakGreeting() {
     final emo = selectedEmoCharacter.value ?? emoCharacterList.first;
-    final greeting = 'Halo! Aku ${emo['name']}. Ada kode yang ingin kita bahas?';
+    final greeting =
+        'Halo! Aku ${emo['name']}. Ada kode yang ingin kita bahas?';
     _startTypewriterAndSpeak(greeting, autoSpeak: true);
   }
 
@@ -416,9 +419,8 @@ class _EmoAiScreenState extends State<EmoAiScreen>
       builder: (context, selected, child) {
         final isSelected = selected?['id'] == emo['id'];
         return Card(
-          color: isSelected
-              ? color.withValues(alpha: 0.14)
-              : Colors.transparent,
+          color:
+              isSelected ? color.withValues(alpha: 0.14) : Colors.transparent,
           elevation: 0,
           margin: const EdgeInsets.symmetric(vertical: 3),
           shape: RoundedRectangleBorder(
@@ -638,9 +640,11 @@ class _EmoAiScreenState extends State<EmoAiScreen>
                                             boxShadow: [
                                               BoxShadow(
                                                 color: accentColor.withValues(
-                                                  alpha: _isSpeaking ? 0.34 : 0.18,
+                                                  alpha:
+                                                      _isSpeaking ? 0.34 : 0.18,
                                                 ),
-                                                blurRadius: _isSpeaking ? 44 : 28,
+                                                blurRadius:
+                                                    _isSpeaking ? 44 : 28,
                                                 spreadRadius: 4,
                                               ),
                                             ],
@@ -884,9 +888,8 @@ class _EmoAiScreenState extends State<EmoAiScreen>
           mainAxisSize: MainAxisSize.min,
           children: List.generate(5, (i) {
             final phase = (_waveController.value * 2 * math.pi) + (i * 0.9);
-            final barHeight = _isSpeaking
-                ? 5.0 + (math.sin(phase).abs() * 11.0)
-                : 4.0;
+            final barHeight =
+                _isSpeaking ? 5.0 + (math.sin(phase).abs() * 11.0) : 4.0;
             return Container(
               width: 3,
               height: barHeight,
@@ -913,7 +916,8 @@ class _EmoAiScreenState extends State<EmoAiScreen>
   }
 
   Widget _buildBottomInputDock(Color accentColor) {
-    final maxBarWidth = math.min(MediaQuery.sizeOf(context).width * 0.68, 560.0);
+    final maxBarWidth =
+        math.min(MediaQuery.sizeOf(context).width * 0.68, 560.0);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
       child: Center(

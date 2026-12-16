@@ -87,7 +87,8 @@ void main() {
           body['contents'][0]['parts'][0]['text'],
           contains('ceria dan ramah'),
         );
-        expect(body['contents'][0]['parts'][0]['text'], contains('Halo, aku EMO!'));
+        expect(body['contents'][0]['parts'][0]['text'],
+            contains('Halo, aku EMO!'));
         expect(body['generationConfig']['responseModalities'], ['AUDIO']);
         expect(
           body['generationConfig']['speechConfig']['voiceConfig']
@@ -101,12 +102,12 @@ void main() {
               {
                 'content': {
                   'parts': [
-                  {
-                    'inlineData': {
-                      'mimeType': 'audio/L16;rate=24000',
-                      'data': base64Encode(pcmAudio),
+                    {
+                      'inlineData': {
+                        'mimeType': 'audio/L16;rate=24000',
+                        'data': base64Encode(pcmAudio),
+                      },
                     },
-                  },
                   ],
                 },
               },
