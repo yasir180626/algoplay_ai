@@ -32,7 +32,7 @@ class GeminiChatService {
   static const String prefKeyModel = 'gemini_model_override';
 
   static const String _defaultModel = 'gemini-3.8-flash';
-  static const String _defaultTtsModel = 'gemini-3.8-flash-tts';
+  static const String _defaultTtsModel = 'gemini-2.5-flash-preview-tts';
 
   final http.Client _client;
   String? _explicitApiKey;
@@ -402,11 +402,11 @@ class GeminiChatService {
     return validHistory;
   }
 
-  /// Sintesis suara EMO (TTS)
+  /// Sintesis suara neural EMO menggunakan Gemini TTS
   Future<Uint8List> synthesizeSpeech({
     required String text,
     required String personality,
-    String voice = 'Kore',
+    String voice = 'Aoede',
   }) async {
     final apiKey = await getApiKey();
     if (apiKey.isEmpty) {
@@ -416,7 +416,7 @@ class GeminiChatService {
     final ttsModel = _explicitTtsModel ?? _defaultTtsModel;
     final uri = Uri.https(
       'generativelanguage.googleapis.com',
-      '/v1beta/interactions',
+      '/v1beta/models/${Uri.encodeComponent(ttsModel)}:generateContent',
     );
 
     http.Response response;
@@ -429,34 +429,29 @@ class GeminiChatService {
               'x-goog-api-key': apiKey,
             },
             body: jsonEncode({
-              'model': ttsModel,
-              'input': [
+              'contents': [
                 {
-                  'type': 'user_input',
-                  'content': [
+                  'parts': [
                     {
-                      'type': 'text',
-                      'text': text,
-                      'annotations': [
-                        {
-                          'type': 'speech_metadata',
-                          'style':
-                              'Speak in Indonesian. $personality, clear and expressive.',
-                        },
-                      ],
+                      'text':
+                          'Bacakan teks berikut dalam bahasa Indonesia dengan nada $personality, lembut, alami, dan ramah seperti teman belajar:\n$text',
                     },
                   ],
                 },
               ],
-              'response_format': {'type': 'audio'},
-              'generation_config': {
-                'speech_config': [
-                  {'voice': voice},
-                ],
+              'generationConfig': {
+                'responseModalities': ['AUDIO'],
+                'speechConfig': {
+                  'voiceConfig': {
+                    'prebuiltVoiceConfig': {
+                      'voiceName': voice,
+                    },
+                  },
+                },
               },
             }),
           )
-          .timeout(const Duration(seconds: 45));
+          .timeout(const Duration(seconds: 30));
     } on TimeoutException {
       throw const GeminiChatException('Pembuatan suara EMO terlalu lama.');
     } on http.ClientException {
@@ -472,33 +467,61 @@ class GeminiChatService {
       );
     }
 
-    final steps = payload['steps'];
-    if (steps is List) {
-      for (final step in steps.reversed) {
-        if (step is! Map<String, dynamic> || step['type'] != 'model_output') {
-          continue;
-        }
-        final content = step['content'];
-        if (content is! List) continue;
-
-        for (final item in content) {
-          if (item is! Map<String, dynamic> ||
-              item['type'] != 'audio' ||
-              item['data'] is! String) {
-            continue;
-          }
-          try {
-            return Uint8List.fromList(
-              base64Decode(item['data'] as String),
-            );
-          } on FormatException {
-            throw const GeminiChatException('Data suara tidak valid.');
+    final candidates = payload['candidates'];
+    if (candidates is List && candidates.isNotEmpty) {
+      final parts = candidates.first['content']?['parts'];
+      if (parts is List) {
+        for (final part in parts) {
+          final inlineData = part is Map ? part['inlineData'] : null;
+          final base64Audio = inlineData is Map ? inlineData['data'] : null;
+          if (base64Audio is String && base64Audio.isNotEmpty) {
+            final rawBytes = base64Decode(base64Audio);
+            return _ensureWavHeader(Uint8List.fromList(rawBytes));
           }
         }
       }
     }
 
     throw const GeminiChatException('Gemini belum mengirim data audio.');
+  }
+
+  /// Membungkus PCM 24kHz 16-bit mono dari Gemini dengan header RIFF/WAV
+  Uint8List _ensureWavHeader(Uint8List audioBytes) {
+    if (audioBytes.length >= 4 &&
+        audioBytes[0] == 0x52 &&
+        audioBytes[1] == 0x49 &&
+        audioBytes[2] == 0x46 &&
+        audioBytes[3] == 0x46) {
+      return audioBytes;
+    }
+
+    const sampleRate = 24000;
+    const numChannels = 1;
+    const bitsPerSample = 16;
+    const byteRate = sampleRate * numChannels * (bitsPerSample ~/ 8);
+    const blockAlign = numChannels * (bitsPerSample ~/ 8);
+    final dataLength = audioBytes.length;
+    final fileSize = 36 + dataLength;
+
+    final header = ByteData(44);
+    header.setUint32(0, 0x52494646, Endian.big);
+    header.setUint32(4, fileSize, Endian.little);
+    header.setUint32(8, 0x57415645, Endian.big);
+    header.setUint32(12, 0x666d7420, Endian.big);
+    header.setUint32(16, 16, Endian.little);
+    header.setUint16(20, 1, Endian.little);
+    header.setUint16(22, numChannels, Endian.little);
+    header.setUint32(24, sampleRate, Endian.little);
+    header.setUint32(28, byteRate, Endian.little);
+    header.setUint16(32, blockAlign, Endian.little);
+    header.setUint16(34, bitsPerSample, Endian.little);
+    header.setUint32(36, 0x64617461, Endian.big);
+    header.setUint32(40, dataLength, Endian.little);
+
+    final wavBytes = Uint8List(44 + dataLength);
+    wavBytes.setRange(0, 44, header.buffer.asUint8List());
+    wavBytes.setRange(44, 44 + dataLength, audioBytes);
+    return wavBytes;
   }
 
   Map<String, dynamic> _decodeResponse(String body) {

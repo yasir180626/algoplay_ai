@@ -181,6 +181,17 @@ class _EmoAiScreenState extends State<EmoAiScreen>
         .trim();
   }
 
+  String _voiceForEmo(String emoId) {
+    switch (emoId) {
+      case 'emo_wizard':
+        return 'Puck';
+      case 'emo_cyber':
+        return 'Fenrir';
+      default:
+        return 'Aoede';
+    }
+  }
+
   Future<void> _speakText(String text) async {
     final cleaned = _cleanTextForSpeech(text);
     if (cleaned.isEmpty || _isMuted) return;
@@ -193,6 +204,7 @@ class _EmoAiScreenState extends State<EmoAiScreen>
       final audioBytes = await _chatService.synthesizeSpeech(
         text: cleaned,
         personality: emo['personality'] as String,
+        voice: _voiceForEmo(emo['id'] as String),
       );
       if (!mounted || _isMuted) return;
 

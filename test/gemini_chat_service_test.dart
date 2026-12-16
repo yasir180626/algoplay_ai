@@ -72,35 +72,43 @@ void main() {
       service.close();
     });
 
-    test('generates speech with Gemini 3.8 Flash TTS', () async {
-      final expectedAudio = [82, 73, 70, 70, 0, 0, 0, 0, 87, 65, 86, 69];
+    test('generates speech with Gemini 2.5 Flash TTS and wraps PCM as WAV',
+        () async {
+      final pcmAudio = [0, 1, 2, 3];
       final client = MockClient((request) async {
-        expect(request.url.path, '/v1beta/interactions');
+        expect(
+          request.url.path,
+          '/v1beta/models/gemini-2.5-flash-preview-tts:generateContent',
+        );
         expect(request.headers['x-goog-api-key'], 'test-api-key');
 
         final body = jsonDecode(request.body) as Map<String, dynamic>;
-        expect(body['model'], 'gemini-3.8-flash-tts');
-        expect(body['response_format']['type'], 'audio');
         expect(
-          body['generation_config']['speech_config'][0]['voice'],
-          'Kore',
-        );
-        expect(
-          body['input'][0]['content'][0]['annotations'][0]['style'],
+          body['contents'][0]['parts'][0]['text'],
           contains('ceria dan ramah'),
+        );
+        expect(body['contents'][0]['parts'][0]['text'], contains('Halo, aku EMO!'));
+        expect(body['generationConfig']['responseModalities'], ['AUDIO']);
+        expect(
+          body['generationConfig']['speechConfig']['voiceConfig']
+              ['prebuiltVoiceConfig']['voiceName'],
+          'Aoede',
         );
 
         return http.Response(
           jsonEncode({
-            'steps': [
+            'candidates': [
               {
-                'type': 'model_output',
-                'content': [
+                'content': {
+                  'parts': [
                   {
-                    'type': 'audio',
-                    'data': base64Encode(expectedAudio),
+                    'inlineData': {
+                      'mimeType': 'audio/L16;rate=24000',
+                      'data': base64Encode(pcmAudio),
+                    },
                   },
-                ],
+                  ],
+                },
               },
             ],
           }),
@@ -110,7 +118,6 @@ void main() {
       final service = GeminiChatService(
         client: client,
         apiKey: 'test-api-key',
-        ttsModel: 'gemini-3.8-flash-tts',
       );
 
       final audio = await service.synthesizeSpeech(
@@ -118,7 +125,11 @@ void main() {
         personality: 'ceria dan ramah',
       );
 
-      expect(audio, expectedAudio);
+      expect(audio.length, 44 + pcmAudio.length);
+      expect(audio.sublist(0, 4), [0x52, 0x49, 0x46, 0x46]);
+      expect(audio.sublist(8, 12), [0x57, 0x41, 0x56, 0x45]);
+      expect(audio[4], 36 + pcmAudio.length);
+      expect(audio.sublist(44), pcmAudio);
       service.close();
     });
   });
