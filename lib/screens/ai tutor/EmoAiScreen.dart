@@ -296,7 +296,7 @@ class _EmoAiScreenState extends State<EmoAiScreen>
     });
 
     await _speechToText.listen(
-      localeId: 'id_ID',
+      listenOptions: SpeechListenOptions(localeId: 'id_ID'),
       onResult: (SpeechRecognitionResult result) {
         if (!mounted) return;
         setState(() {
