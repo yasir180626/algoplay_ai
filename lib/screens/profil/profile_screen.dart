@@ -32,7 +32,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   late final AnimationController _floatController;
   late final Animation<double> _floatAnimation;
 
-  final List> _badges = [
+  final List<Map<String, dynamic>> _badges = [
     {
       'name': 'Rank S-42',
       'icon': Icons.military_tech_rounded,
