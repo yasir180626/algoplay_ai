@@ -61,4 +61,16 @@ class ProgressService {
 
     return true; // Berhasil klaim XP pertama kali
   }
+
+  /// Menghapus progres misi, XP, dan level tersimpan di perangkat.
+  static Future<void> resetProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_completedMissionsKey);
+    await prefs.remove(_userXpKey);
+    await prefs.remove(_userLevelKey);
+
+    completedMissionsNotifier.value = {};
+    totalXpNotifier.value = 0;
+    userLevelNotifier.value = 1;
+  }
 }

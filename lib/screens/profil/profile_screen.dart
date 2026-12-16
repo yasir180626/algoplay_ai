@@ -6,6 +6,7 @@ import '../main_menu_screen.dart';
 import '../../services/character_state.dart';
 import '../../utils/fullscreen_helper.dart';
 import '../ai tutor/emo_state.dart';
+import '../settings/game_settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -726,14 +727,10 @@ class _ProfileScreenState extends State<ProfileScreen>
       child: IconButton(
         padding: EdgeInsets.zero,
         icon: const Icon(Icons.settings_rounded, color: Colors.white, size: 19),
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Pengaturan sedang dikembangkan.'),
-              duration: Duration(milliseconds: 1500),
-            ),
-          );
-        },
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const GameSettingsScreen()),
+        ),
       ),
     );
   }

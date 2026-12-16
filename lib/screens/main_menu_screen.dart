@@ -11,6 +11,7 @@ import 'map_screen.dart';
 import 'achievement_screen.dart';
 import 'ai tutor/EmoAiScreen.dart';
 import 'profil/profile_screen.dart';
+import 'settings/game_settings_screen.dart';
 import 'ai tutor/emo_state.dart';
 import 'unity_game_screen.dart';
 import '../widgets/animated_emo_character.dart';
@@ -416,9 +417,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           color: Colors.white,
           size: isShort ? 16 : 18,
         ),
-        onPressed: () {
-          _showComingSoon(context, 'Pengaturan');
-        },
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const GameSettingsScreen()),
+        ),
       ),
     );
   }
