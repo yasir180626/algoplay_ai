@@ -157,8 +157,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             CharacterStateService.selectedCharacterName,
                         builder: (context, characterName, child) {
                           final selectedCharacter = characterName.toLowerCase();
-                          final cameraDistance =
-                              isShort ? '3.95m' : '3.35m';
+                          final cameraDistance = isShort ? '3.95m' : '3.35m';
                           return SizedBox(
                             width: 220,
                             height: 250,
