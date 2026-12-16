@@ -365,7 +365,7 @@ class _EmoAiScreenState extends State<EmoAiScreen>
   Widget _characterChoice(Map<String, dynamic> emo, BuildContext sheetContext) {
     final color = emo['color'] as Color;
     final imageAsset = emo['imageAsset'] as String;
-    return ValueListenableBuilder?>(
+    return ValueListenableBuilder<Map<String, dynamic>?>(
       valueListenable: selectedEmoCharacter,
       builder: (context, selected, child) {
         final isSelected = selected?['id'] == emo['id'];
@@ -531,7 +531,7 @@ class _EmoAiScreenState extends State<EmoAiScreen>
     return Scaffold(
       backgroundColor: _navy,
       resizeToAvoidBottomInset: true,
-      body: ValueListenableBuilder?>(
+      body: ValueListenableBuilder<Map<String, dynamic>?>(
         valueListenable: selectedEmoCharacter,
         builder: (context, emo, child) {
           final currentEmo = emo ?? emoCharacterList.first;
