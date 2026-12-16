@@ -157,6 +157,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             CharacterStateService.selectedCharacterName,
                         builder: (context, characterName, child) {
                           final selectedCharacter = characterName.toLowerCase();
+                          final cameraDistance =
+                              isShort ? '3.95m' : '3.35m';
                           return SizedBox(
                             width: 220,
                             height: 250,
@@ -170,9 +172,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                 _playCharacterSound(selectedCharacter);
                               },
                               child: ModelViewer(
-                                key: ValueKey('menu_$selectedCharacter'),
+                                key: ValueKey('${selectedCharacter}_$isShort'),
                                 src: 'assets/characters/$selectedCharacter.glb',
-                                alt: 'Karakter Utama',
+                                alt: 'Karakter 3D $characterName',
                                 autoPlay: true,
                                 autoRotate: false,
                                 cameraControls: false,
@@ -180,9 +182,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                 disablePan: true,
                                 interactionPrompt: InteractionPrompt.none,
                                 cameraTarget: '0m 0.95m 0m',
-                                cameraOrbit: '0deg 85deg 4.1m',
-                                minCameraOrbit: 'auto 85deg 4.1m',
-                                maxCameraOrbit: 'auto 85deg 4.1m',
+                                cameraOrbit: '0deg 85deg $cameraDistance',
+                                minCameraOrbit: 'auto 85deg $cameraDistance',
+                                maxCameraOrbit: 'auto 85deg $cameraDistance',
                                 backgroundColor: Colors.transparent,
                               ),
                             ),
