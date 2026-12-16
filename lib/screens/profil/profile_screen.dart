@@ -1,4 +1,3 @@
-// File: lib/screens/profile_screen.dart
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
@@ -8,777 +7,764 @@ import '../../utils/fullscreen_helper.dart';
 import '../ai tutor/emo_state.dart';
 
 class ProfileScreen extends StatefulWidget {
- const ProfileScreen({super.key});
+  const ProfileScreen({super.key});
 
- @override
- State<ProfileScreen> createState() => _ProfileScreenState();
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen>
- with SingleTickerProviderStateMixin {
- // Data Profil Pemain
- final String _playerName = 'Nadiah';
- final String _location = 'Jawa Timur No.32 Angola';
- final String _quote = '"Belajar hari ini,\njadi versi terbaik esok!"';
- final int _playerLevel = 5;
- final int _currentXp = 320;
- final int _maxXp = 500;
- final int _totalPoints = 5042;
- final int _heroCount = 64;
- final int _emblemCount = 195;
+    with SingleTickerProviderStateMixin {
+  String _playerName = 'Nadiah';
+  final String _location = 'Jawa Timur No.32 Angola';
+  final String _quote = '"Belajar hari ini, jadi versi terbaik esok!"';
+  final int _playerLevel = 5;
+  final int _currentXp = 320;
+  final int _maxXp = 500;
+  final int _totalPoints = 5042;
+  final int _heroCount = 64;
+  final int _emblemCount = 195;
 
- // State Karakter 3D Aktif
- String _selectedModelAsset = 'assets/characters/timo.glb';
- final AudioPlayer _audioPlayer = AudioPlayer();
+  String _selectedModelAsset = 'assets/characters/timo.glb';
+  bool _isModelReady = false;
+  final AudioPlayer _audioPlayer = AudioPlayer();
 
- late final AnimationController _floatController;
- late final Animation<double> _floatAnimation;
+  late final AnimationController _floatController;
+  late final Animation<double> _floatAnimation;
 
- // List Badge untuk ditampilkan
- final List<Map<String, dynamic>> _badges = [
- {
- 'name': 'Rank S-42',
- 'icon': Icons.military_tech_rounded,
- 'color': Color(0xFFFF6B6B),
- },
- {
- 'name': 'Rank S-61',
- 'icon': Icons.military_tech_rounded,
- 'color': Color(0xFFFFA500),
- },
- {
- 'name': 'Medal Mystical Glory',
- 'icon': Icons.star_rounded,
- 'color': Color(0xFFFFD700),
- },
- {
- 'name': 'Juno MCL',
- 'icon': Icons.shield_rounded,
- 'color': Color(0xFF00D9FF),
- },
- {
- 'name': 'The Lone Star',
- 'icon': Icons.star_half_rounded,
- 'color': Color(0xFFAB47BC),
- },
- {
- 'name': 'Endless Variety',
- 'icon': Icons.auto_awesome_rounded,
- 'color': Color(0xFF29B6F6),
- },
- ];
+  final List> _badges = [
+    {
+      'name': 'Rank S-42',
+      'icon': Icons.military_tech_rounded,
+      'color': const Color(0xFFFF6B6B),
+    },
+    {
+      'name': 'Rank S-61',
+      'icon': Icons.military_tech_rounded,
+      'color': const Color(0xFFFFA500),
+    },
+    {
+      'name': 'Medal Mystical Glory',
+      'icon': Icons.star_rounded,
+      'color': const Color(0xFFFFD700),
+    },
+    {
+      'name': 'Juno MCL',
+      'icon': Icons.shield_rounded,
+      'color': const Color(0xFF00D9FF),
+    },
+    {
+      'name': 'The Lone Star',
+      'icon': Icons.star_half_rounded,
+      'color': const Color(0xFFAB47BC),
+    },
+    {
+      'name': 'Endless Variety',
+      'icon': Icons.auto_awesome_rounded,
+      'color': const Color(0xFF29B6F6),
+    },
+  ];
 
- @override
- void initState() {
- super.initState();
- FullscreenHelper.enableFullscreen();
- loadSelectedEmo();
- _loadActiveCharacter();
+  @override
+  void initState() {
+    super.initState();
+    FullscreenHelper.enableFullscreen();
+    loadSelectedEmo();
+    _loadActiveCharacter();
 
- _floatController = AnimationController(
- duration: const Duration(seconds: 2),
- vsync: this,
- )..repeat(reverse: true);
+    _floatController = AnimationController(
+      duration: const Duration(seconds: 2),
+      vsync: this,
+    )..repeat(reverse: true);
 
- _floatAnimation = Tween<double>(begin: -8.0, end: 8.0).animate(
- CurvedAnimation(parent: _floatController, curve: Curves.easeInOut),
- );
- }
+    _floatAnimation = Tween<double>(begin: -6.0, end: 6.0).animate(
+      CurvedAnimation(parent: _floatController, curve: Curves.easeInOut),
+    );
+  }
 
- Future<void> _loadActiveCharacter() async {
- final activeName = await CharacterStateService.load(forceRefresh: true);
- final resolvedAsset = CharacterStateService.modelAssetFor(activeName);
- if (mounted) {
- setState(() {
- _selectedModelAsset = resolvedAsset;
- });
- }
- }
+  Future<void> _loadActiveCharacter() async {
+    final activeName = await CharacterStateService.load(forceRefresh: true);
+    final resolvedAsset = CharacterStateService.modelAssetFor(activeName);
+    // Jeda singkat agar WebView ModelViewer dari layar sebelumnya selesai dilepas
+    await Future<void>.delayed(const Duration(milliseconds: 220));
+    if (mounted) {
+      setState(() {
+        _selectedModelAsset = resolvedAsset;
+        _isModelReady = true;
+      });
+    }
+  }
 
- Future<void> _playCharacterVoice() async {
- final isMilo = _selectedModelAsset.toLowerCase().contains('milo');
- final sfxPath = isMilo
- ? 'audio/sfx/character_female.mp3'
-: 'audio/sfx/character_male.mp3';
+  Future<void> _playCharacterVoice() async {
+    final isMilo = _selectedModelAsset.toLowerCase().contains('milo');
+    final sfxPath = isMilo
+        ? 'audio/sfx/character_female.mp3'
+        : 'audio/sfx/character_male.mp3';
 
- try {
- await _audioPlayer.stop();
- await _audioPlayer.play(
- AssetSource(sfxPath),
- volume: 0.75,
- );
- } catch (_) {}
- }
+    try {
+      await _audioPlayer.stop();
+      await _audioPlayer.play(
+        AssetSource(sfxPath),
+        volume: 0.75,
+      );
+    } catch (_) {}
+  }
 
- @override
- void dispose() {
- _floatController.dispose();
- _audioPlayer.dispose();
- super.dispose();
- }
+  @override
+  void dispose() {
+    _floatController.dispose();
+    _audioPlayer.dispose();
+    super.dispose();
+  }
 
- @override
- Widget build(BuildContext context) {
- return Scaffold(
- backgroundColor: const Color(0xFF0A1526),
- body: Stack(
- fit: StackFit.expand,
- children: [
- // =====================================================
- // 1. LATAR BELAKANG LANDSCAPE VIBRANT
- // =====================================================
- Image.asset(
- 'assets/backgrounds/bg_profil.png',
- fit: BoxFit.cover,
- errorBuilder: (_, __, ___) => Container(
- decoration: const BoxDecoration(
- gradient: LinearGradient(
- begin: Alignment.topLeft,
- end: Alignment.bottomRight,
- colors: [Color(0xFF071426), Color(0xFF1A4D7A)],
- ),
- ),
- ),
- ),
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF071324),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // 1. LATAR BELAKANG LANDSCAPE
+          Image.asset(
+            'assets/backgrounds/bg_profil.png',
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF071426), Color(0xFF1A4D7A)],
+                ),
+              ),
+            ),
+          ),
 
- // Overlay Gelap Subtle
- Container(color: Colors.black.withValues(alpha: 0.08)),
+          // Vignette gelap halus di seluruh layar agar elemen UI menonjol
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  const Color(0xFF040D1A).withValues(alpha: 0.65),
+                  const Color(0xFF040D1A).withValues(alpha: 0.22),
+                  const Color(0xFF040D1A).withValues(alpha: 0.45),
+                ],
+              ),
+            ),
+          ),
 
- // =====================================================
- // 2. KONTEN UTAMA (Panel Kiri + Karakter Kanan)
- // =====================================================
- SafeArea(
- child: LayoutBuilder(
- builder: (context, constraints) {
- final height = constraints.maxHeight;
- final isShort = height < 380;
+          // 2. KONTEN UTAMA GAYA MLBB (Panel Gelap Kiri + Karakter Kanan)
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final height = constraints.maxHeight;
+                final isShort = height < 390;
 
- return Stack(
- children: [
- // Layout: Kiri (Panel Profil) & Kanan (Karakter)
- Positioned.fill(
- child: Padding(
- padding: EdgeInsets.fromLTRB(
- 16,
- isShort ? 48: 58,
- 16,
- 12,
- ),
- child: Row(
- crossAxisAlignment: CrossAxisAlignment.center,
- children: [
- // SISI KIRI: Panel Profil Transparan
- Expanded(
- flex: 5,
- child: SingleChildScrollView(
- physics: const BouncingScrollPhysics(),
- child: _buildProfilePanel(isShort),
- ),
- ),
- const SizedBox(width: 16),
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          14,
+                          isShort ? 48 : 56,
+                          14,
+                          10,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // SISI KIRI: PANEL PROFIL GELAP KONTRAS (GAYA MLBB)
+                            Expanded(
+                              flex: 52,
+                              child: _buildMlbbLeftPanel(isShort),
+                            ),
+                            const SizedBox(width: 12),
+                            // SISI KANAN: PANGGUNG KARAKTER 3D + EMO
+                            Expanded(
+                              flex: 48,
+                              child: _buildCharacterStage(isShort),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
 
- // SISI KANAN: Karakter 3D + EMO
- Expanded(
- flex: 5,
- child: _buildCharacterStage(isShort),
- ),
- ],
- ),
- ),
- ),
+                    // TOP LEFT: Tombol Kembali
+                    Positioned(
+                      left: 14,
+                      top: 8,
+                      child: _buildBackButton(context, isShort),
+                    ),
 
- // TOP LEFT: Tombol Kembali
- Positioned(
- left: 12,
- top: 8,
- child: _buildBackButton(context, isShort),
- ),
+                    // TOP RIGHT: Tombol Pengaturan
+                    Positioned(
+                      right: 14,
+                      top: 8,
+                      child: _buildSettingsButton(context, isShort),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
- // TOP RIGHT: Tombol Pengaturan
- Positioned(
- right: 12,
- top: 8,
- child: _buildSettingsButton(context, isShort),
- ),
+  // ===========================================================
+  // PANEL PROFIL KIRI GAYA MLBB (Gelap Kontras & Tajam)
+  // ===========================================================
+  Widget _buildMlbbLeftPanel(bool isShort) {
+    final isMilo = _selectedModelAsset.toLowerCase().contains('milo');
+    final avatarAsset = isMilo
+        ? 'assets/characters/player_female.png'
+        : 'assets/characters/player_front.png';
 
- // BOTTOM LEFT: Tombol Home
- Positioned(
- left: 12,
- bottom: 8,
- child: _buildHomeButton(context, isShort),
- ),
- ],
- );
- },
- ),
- ),
- ],
- ),
- );
- }
+    return Container(
+      padding: EdgeInsets.all(isShort ? 12 : 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            const Color(0xFF07162B).withValues(alpha: 0.88),
+            const Color(0xFF0B2240).withValues(alpha: 0.84),
+            const Color(0xFF05101F).withValues(alpha: 0.90),
+          ],
+        ),
+        border: Border.all(
+          color: const Color(0xFF00D9FF).withValues(alpha: 0.45),
+          width: 1.4,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.55),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Header: Avatar Berbingkai Emas + Nama + Lokasi + Level
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: isShort ? 52 : 62,
+                  height: isShort ? 52 : 62,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFFD54F), Color(0xFF00D9FF)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF00D9FF).withValues(alpha: 0.35),
+                        blurRadius: 12,
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.all(2.5),
+                  child: ClipOval(
+                    child: Container(
+                      color: const Color(0xFF0D2543),
+                      child: Image.asset(
+                        avatarAsset,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.person_rounded,
+                          color: Colors.white,
+                          size: 30,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              _playerName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: isShort ? 18 : 22,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          InkWell(
+                            onTap: () => _showEditNameDialog(context),
+                            child: const Icon(
+                              Icons.edit_square,
+                              color: Color(0xFF00D9FF),
+                              size: 16,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _location,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: isShort ? 10 : 11,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 2.5,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF00B8D4), Color(0xFF0277BD)],
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          'Level $_playerLevel · Coder',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 10.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
 
- // ===========================================================
- // PANEL PROFIL KIRI (Info + Stats + Badge)
- // ===========================================================
- Widget _buildProfilePanel(bool isShort) {
- return Column(
- crossAxisAlignment: CrossAxisAlignment.start,
- mainAxisSize: MainAxisSize.min,
- children: [
- // Header: Nama + Level
- Row(
- crossAxisAlignment: CrossAxisAlignment.start,
- children: [
- Container(
- width: isShort ? 56: 68,
- height: isShort ? 56: 68,
- decoration: BoxDecoration(
- shape: BoxShape.circle,
- border: Border.all(
- color: const Color(0xFF00D9FF),
- width: 2.5,
- ),
- boxShadow: [
- BoxShadow(
- color: const Color(0xFF00D9FF).withValues(alpha: 0.3),
- blurRadius: 12,
- spreadRadius: 2,
- ),
- ],
- ),
- child: ClipOval(
- child: Image.asset(
- 'assets/images/characters/milo.png',
- fit: BoxFit.cover,
- errorBuilder: (_, __, ___) =>
- const Icon(Icons.person, color: Colors.white, size: 32),
- ),
- ),
- ),
- const SizedBox(width: 14),
- Expanded(
- child: Column(
- crossAxisAlignment: CrossAxisAlignment.start,
- children: [
- Text(
- _playerName,
- style: TextStyle(
- color: Colors.white,
- fontSize: isShort ? 20: 26,
- fontWeight: FontWeight.w900,
- letterSpacing: 0.5,
- ),
- ),
- const SizedBox(height: 2),
- Text(
- _location,
- style: TextStyle(
- color: Colors.white60,
- fontSize: isShort ? 10: 11.5,
- ),
- ),
- const SizedBox(height: 6),
- Container(
- padding:
- const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
- decoration: BoxDecoration(
- color: const Color(0xFF00D9FF).withValues(alpha: 0.15),
- borderRadius: BorderRadius.circular(8),
- border: Border.all(
- color: const Color(0xFF00D9FF).withValues(alpha: 0.5),
- ),
- ),
- child: Text(
- 'Level $_playerLevel',
- style: const TextStyle(
- color: Color(0xFF00D9FF),
- fontWeight: FontWeight.w700,
- fontSize: 11,
- ),
- ),
- ),
- ],
- ),
- ),
- ],
- ),
+            SizedBox(height: isShort ? 10 : 14),
 
- SizedBox(height: isShort ? 14: 18),
+            // Progress XP Bar dengan Kontras Tinggi
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Experience',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: isShort ? 11 : 12,
+                  ),
+                ),
+                Text(
+                  '$_currentXp / $_maxXp XP',
+                  style: TextStyle(
+                    color: const Color(0xFF40E0FF),
+                    fontWeight: FontWeight.w800,
+                    fontSize: isShort ? 10.5 : 11.5,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: LinearProgressIndicator(
+                value: (_currentXp / _maxXp).clamp(0.0, 1.0),
+                minHeight: 7,
+                backgroundColor: const Color(0xFF132F52),
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  Color(0xFF00E5FF),
+                ),
+              ),
+            ),
 
- // Progress XP Bar
- Column(
- crossAxisAlignment: CrossAxisAlignment.start,
- children: [
- Row(
- mainAxisAlignment: MainAxisAlignment.spaceBetween,
- children: [
- Text(
- 'Experience',
- style: TextStyle(
- color: Colors.white,
- fontWeight: FontWeight.w600,
- fontSize: isShort ? 11: 12,
- ),
- ),
- Text(
- '$_currentXp / $_maxXp',
- style: TextStyle(
- color: const Color(0xFF00D9FF),
- fontWeight: FontWeight.bold,
- fontSize: isShort ? 10: 11,
- ),
- ),
- ],
- ),
- const SizedBox(height: 6),
- ClipRRect(
- borderRadius: BorderRadius.circular(12),
- child: LinearProgressIndicator(
- value: (_currentXp / _maxXp).clamp(0.0, 1.0),
- minHeight: 8,
- backgroundColor: const Color(0xFF0D2543).withValues(alpha: 0.8),
- valueColor: const AlwaysStoppedAnimation<Color>(
- Color(0xFF00D9FF),
- ),
- ),
- ),
- ],
- ),
+            SizedBox(height: isShort ? 10 : 12),
 
- SizedBox(height: isShort ? 14: 18),
+            // Quote Motivasi
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFF040E1C).withValues(alpha: 0.72),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.12),
+                ),
+              ),
+              child: Text(
+                _quote,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  fontSize: isShort ? 10.5 : 11.5,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ),
 
- // Quote Motivasi
- Container(
- padding: const EdgeInsets.all(10),
- decoration: BoxDecoration(
- color: const Color(0xFF08182B).withValues(alpha: 0.5),
- borderRadius: BorderRadius.circular(10),
- border: Border.all(
- color: const Color(0xFF00D9FF).withValues(alpha: 0.2),
- ),
- ),
- child: Text(
- _quote,
- style: TextStyle(
- color: Colors.white.withValues(alpha: 0.9),
- fontSize: isShort ? 11: 12.5,
- fontStyle: FontStyle.italic,
- height: 1.4,
- ),
- ),
- ),
+            SizedBox(height: isShort ? 10 : 14),
 
- SizedBox(height: isShort ? 14: 18),
+            // 3 Kartu Statistik (Hero, Emblem, Points)
+            Row(
+              children: [
+                Expanded(
+                  child: _buildStatCard(
+                    icon: Icons.person_rounded,
+                    value: '$_heroCount',
+                    label: 'Hero',
+                    color: const Color(0xFF29B6F6),
+                    isShort: isShort,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildStatCard(
+                    icon: Icons.shield_rounded,
+                    value: '$_emblemCount',
+                    label: 'Emblem',
+                    color: const Color(0xFFCE93D8),
+                    isShort: isShort,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildStatCard(
+                    icon: Icons.stars_rounded,
+                    value: '$_totalPoints',
+                    label: 'Points',
+                    color: const Color(0xFFFFD54F),
+                    isShort: isShort,
+                  ),
+                ),
+              ],
+            ),
 
- // Stat Cards (Hero, Emblem, Points)
- Row(
- children: [
- Expanded(
- child: _buildStatCard(
- icon: Icons.person_rounded,
- value: '$_heroCount',
- label: 'Hero',
- color: const Color(0xFF29B6F6),
- isShort: isShort,
- ),
- ),
- const SizedBox(width: 10),
- Expanded(
- child: _buildStatCard(
- icon: Icons.shield_rounded,
- value: '$_emblemCount',
- label: 'Emblem',
- color: const Color(0xFFAB47BC),
- isShort: isShort,
- ),
- ),
- const SizedBox(width: 10),
- Expanded(
- child: _buildStatCard(
- icon: Icons.stars_rounded,
- value: '$_totalPoints',
- label: 'Points',
- color: const Color(0xFFFFD54F),
- isShort: isShort,
- ),
- ),
- ],
- ),
+            SizedBox(height: isShort ? 10 : 14),
 
- SizedBox(height: isShort ? 14: 18),
+            // Badge Showcase Gaya MLBB Medal
+            Text(
+              'Koleksi Lencana & Pencapaian',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: isShort ? 11 : 12.5,
+              ),
+            ),
+            const SizedBox(height: 7),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _badges.map((badge) {
+                final color = badge['color'] as Color;
+                return Tooltip(
+                  message: badge['name'] as String,
+                  child: Container(
+                    width: isShort ? 38 : 44,
+                    height: isShort ? 38 : 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFF0A1D36),
+                      border: Border.all(
+                        color: color.withValues(alpha: 0.75),
+                        width: 1.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: color.withValues(alpha: 0.25),
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      badge['icon'] as IconData,
+                      color: color,
+                      size: isShort ? 20 : 22,
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
- // Badge Showcase
- Text(
- 'Penghargaan Terbaru',
- style: TextStyle(
- color: Colors.white,
- fontWeight: FontWeight.bold,
- fontSize: isShort ? 12: 13.5,
- letterSpacing: 0.3,
- ),
- ),
- const SizedBox(height: 8),
- Wrap(
- spacing: 8,
- runSpacing: 8,
- children: _badges.map((badge) {
- return Container(
- width: 50,
- height: 50,
- decoration: BoxDecoration(
- shape: BoxShape.circle,
- color: (badge['color'] as Color).withValues(alpha: 0.15),
- border: Border.all(
- color: (badge['color'] as Color).withValues(alpha: 0.5),
- width: 1.5,
- ),
- boxShadow: [
- BoxShadow(
- color: (badge['color'] as Color).withValues(alpha: 0.2),
- blurRadius: 8,
- ),
- ],
- ),
- child: Tooltip(
- message: badge['name'] as String,
- child: Icon(
- badge['icon'] as IconData,
- color: badge['color'] as Color,
- size: 24,
- ),
- ),
- );
- }).toList(),
- ),
+  // ===========================================================
+  // STAGE KARAKTER KANAN (Model 3D Utuh + EMO AI)
+  // ===========================================================
+  Widget _buildCharacterStage(bool isShort) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stageH = constraints.maxHeight;
+        final stageW = constraints.maxWidth;
 
- SizedBox(height: isShort ? 12: 16),
+        return Stack(
+          alignment: Alignment.bottomCenter,
+          clipBehavior: Clip.none,
+          children: [
+            // Podium Cahaya Bawah Karakter
+            Positioned(
+              bottom: 10,
+              child: Container(
+                width: stageW * 0.65,
+                height: 36,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(100),
+                  gradient: RadialGradient(
+                    colors: [
+                      const Color(0xFF00D9FF).withValues(alpha: 0.45),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
 
- // Tombol Edit Profil
- SizedBox(
- width: double.infinity,
- height: isShort ? 38: 44,
- child: Container(
- decoration: BoxDecoration(
- borderRadius: BorderRadius.circular(14),
- gradient: const LinearGradient(
- begin: Alignment.topLeft,
- end: Alignment.bottomRight,
- colors: [Color(0xFF00D9FF), Color(0xFF0288D1)],
- ),
- boxShadow: [
- BoxShadow(
- color: const Color(0xFF00D9FF).withValues(alpha: 0.4),
- blurRadius: 12,
- offset: const Offset(0, 4),
- ),
- ],
- ),
- child: ElevatedButton.icon(
- onPressed: () => _showEditNameDialog(context),
- icon: const Icon(
- Icons.edit_rounded,
- size: 18,
- color: Colors.white,
- ),
- label: const Text(
- 'Edit Profil',
- style: TextStyle(
- color: Colors.white,
- fontWeight: FontWeight.bold,
- fontSize: 13,
- letterSpacing: 0.3,
- ),
- ),
- style: ElevatedButton.styleFrom(
- backgroundColor: Colors.transparent,
- shadowColor: Colors.transparent,
- shape: RoundedRectangleBorder(
- borderRadius: BorderRadius.circular(14),
- ),
- ),
- ),
- ),
- ),
- ],
- );
- }
+            // Karakter 3D Utama
+            Positioned(
+              bottom: 14,
+              child: SizedBox(
+                width: stageW * 0.88,
+                height: stageH * 0.90,
+                child: !_isModelReady
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF00D9FF),
+                        ),
+                      )
+                    : Listener(
+                        onPointerDown: (_) => _playCharacterVoice(),
+                        child: ModelViewer(
+                          key: ValueKey('profile_$_selectedModelAsset'),
+                          src: _selectedModelAsset,
+                          alt: 'Karakter 3D Profil',
+                          autoPlay: true,
+                          autoRotate: false,
+                          cameraControls: true,
+                          disableZoom: true,
+                          disablePan: true,
+                          interactionPrompt: InteractionPrompt.none,
+                          cameraTarget: '0m 0.92m 0m',
+                          cameraOrbit: '0deg 82deg 2.8m',
+                          minCameraOrbit: 'auto 82deg 2.8m',
+                          maxCameraOrbit: 'auto 82deg 2.8m',
+                          backgroundColor: Colors.transparent,
+                        ),
+                      ),
+              ),
+            ),
 
- // ===========================================================
- // STAGE KARAKTER (Kanan): 3D Model + EMO
- // ===========================================================
- Widget _buildCharacterStage(bool isShort) {
- final charHeight = isShort ? 240.0: 320.0;
- final charWidth = charHeight * 0.75;
+            // EMO AI Melayang di Pojok Kanan Atas
+            Positioned(
+              right: 8,
+              top: 4,
+              child: AnimatedBuilder(
+                animation: _floatAnimation,
+                builder: (context, child) {
+                  return Transform.translate(
+                    offset: Offset(0, _floatAnimation.value),
+                    child: child,
+                  );
+                },
+                child: ValueListenableBuilder?>(
+                  valueListenable: selectedEmoCharacter,
+                  builder: (context, emo, child) {
+                    final emoPath = emo?['imageAsset'] as String? ??
+                        'assets/characters/emo_robot.png';
+                    final emoColor =
+                        (emo?['color'] as Color?) ?? const Color(0xFF00D9FF);
 
- return Stack(
- alignment: Alignment.bottomCenter,
- clipBehavior: Clip.none,
- children: [
- // Efek Cahaya Aura di Lantai
- Positioned(
- bottom: 20,
- child: Container(
- width: isShort ? 180: 240,
- height: isShort ? 35: 50,
- decoration: BoxDecoration(
- borderRadius: BorderRadius.circular(100),
- gradient: RadialGradient(
- colors: [
- const Color(0xFF00D9FF).withValues(alpha: 0.5),
- const Color(0xFF00D9FF).withValues(alpha: 0.1),
- ],
- ),
- boxShadow: [
- BoxShadow(
- color: const Color(0xFF00D9FF).withValues(alpha: 0.6),
- blurRadius: 40,
- spreadRadius: 12,
- ),
- ],
- ),
- ),
- ),
+                    return Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: emoColor.withValues(alpha: 0.45),
+                            blurRadius: 18,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                      child: Image.asset(
+                        emoPath,
+                        height: isShort ? 56 : 74,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => Icon(
+                          Icons.smart_toy_rounded,
+                          size: isShort ? 48 : 64,
+                          color: emoColor,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
- // Karakter 3D Utama
- Positioned(
- bottom: 30,
- child: SizedBox(
- width: charWidth,
- height: charHeight,
- child: Listener(
- onPointerDown: (_) => _playCharacterVoice(),
- child: ModelViewer(
- key: ValueKey('profile_$_selectedModelAsset'),
- src: _selectedModelAsset,
- alt: 'Karakter 3D Profil',
- autoPlay: true,
- autoRotate: false,
- cameraControls: true,
- disableZoom: true,
- disablePan: true,
- cameraTarget: '0m 1m 0m',
- cameraOrbit: '0deg 80deg 2.8m',
- minCameraOrbit: 'auto 80deg 2.8m',
- maxCameraOrbit: 'auto 80deg 2.8m',
- backgroundColor: Colors.transparent,
- ),
- ),
- ),
- ),
+  Widget _buildStatCard({
+    required IconData icon,
+    required String value,
+    required String label,
+    required Color color,
+    required bool isShort,
+  }) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        vertical: isShort ? 7 : 10,
+        horizontal: 6,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0A1E38).withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.5), width: 1.2),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: color, size: isShort ? 18 : 22),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              fontSize: isShort ? 12.5 : 14,
+            ),
+          ),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: isShort ? 9.5 : 10.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
- // EMO AI Melayang di Atas
- Positioned(
- right: isShort ? 20: 30,
- top: isShort ? 10: 20,
- child: AnimatedBuilder(
- animation: _floatAnimation,
- builder: (context, child) {
- return Transform.translate(
- offset: Offset(0, _floatAnimation.value),
- child: child,
- );
- },
- child: ValueListenableBuilder<Map<String, dynamic>?>(
- valueListenable: selectedEmoCharacter,
- builder: (context, emo, child) {
- final emoPath = emo?['imageAsset'] as String? ??
- 'assets/characters/emo_robot.png';
- final emoColor =
- (emo?['color'] as Color?) ?? const Color(0xFF00D9FF);
+  Widget _buildBackButton(BuildContext context, bool isShort) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () => Navigator.maybePop(context),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: const Color(0xFF08213B).withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: const Color(0xFF00D9FF).withValues(alpha: 0.55),
+            width: 1.4,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: Colors.white,
+              size: 14,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Profil',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: isShort ? 12 : 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
- return Container(
- decoration: BoxDecoration(
- shape: BoxShape.circle,
- boxShadow: [
- BoxShadow(
- color: emoColor.withValues(alpha: 0.5),
- blurRadius: 20,
- spreadRadius: 3,
- ),
- ],
- ),
- child: Image.asset(
- emoPath,
- height: isShort ? 65: 90,
- fit: BoxFit.contain,
- errorBuilder: (_, __, ___) => Icon(
- Icons.smart_toy_rounded,
- size: isShort ? 55: 75,
- color: emoColor,
- ),
- ),
- );
- },
- ),
- ),
- ),
- ],
- );
- }
+  Widget _buildSettingsButton(BuildContext context, bool isShort) {
+    return Container(
+      width: isShort ? 36 : 42,
+      height: isShort ? 36 : 42,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFF08213B).withValues(alpha: 0.92),
+        border: Border.all(
+          color: const Color(0xFF00D9FF).withValues(alpha: 0.55),
+          width: 1.4,
+        ),
+      ),
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        icon: const Icon(Icons.settings_rounded, color: Colors.white, size: 19),
+        onPressed: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Pengaturan sedang dikembangkan.'),
+              duration: Duration(milliseconds: 1500),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
- // ===========================================================
- // HELPER: Stat Card Mini
- // ===========================================================
- Widget _buildStatCard({
- required IconData icon,
- required String value,
- required String label,
- required Color color,
- required bool isShort,
- }) {
- return Container(
- padding: EdgeInsets.symmetric(
- vertical: isShort ? 10: 12,
- horizontal: 8,
- ),
- decoration: BoxDecoration(
- color: color.withValues(alpha: 0.1),
- borderRadius: BorderRadius.circular(14),
- border: Border.all(color: color.withValues(alpha: 0.4), width: 1.5),
- boxShadow: [
- BoxShadow(
- color: color.withValues(alpha: 0.15),
- blurRadius: 10,
- ),
- ],
- ),
- child: Column(
- mainAxisAlignment: MainAxisAlignment.center,
- children: [
- Icon(icon, color: color, size: isShort ? 22: 26),
- const SizedBox(height: 4),
- Text(
- value,
- style: TextStyle(
- color: Colors.white,
- fontWeight: FontWeight.w900,
- fontSize: isShort ? 13: 14,
- ),
- ),
- const SizedBox(height: 2),
- Text(
- label,
- style: TextStyle(
- color: Colors.white60,
- fontSize: isShort ? 9: 10,
- fontWeight: FontWeight.w500,
- ),
- ),
- ],
- ),
- );
- }
-
- // ===========================================================
- // NAVIGASI BUTTONS
- // ===========================================================
- Widget _buildBackButton(BuildContext context, bool isShort) {
- return InkWell(
- borderRadius: BorderRadius.circular(20),
- onTap: () => Navigator.maybePop(context),
- child: Container(
- padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
- decoration: BoxDecoration(
- color: const Color(0xFF08213B).withValues(alpha: 0.9),
- borderRadius: BorderRadius.circular(20),
- border: Border.all(
- color: const Color(0xFF00D9FF).withValues(alpha: 0.5),
- width: 1.5,
- ),
- boxShadow: [
- BoxShadow(
- color: const Color(0xFF00D9FF).withValues(alpha: 0.15),
- blurRadius: 8,
- ),
- ],
- ),
- child: Row(
- mainAxisSize: MainAxisSize.min,
- children: [
- const Icon(Icons.arrow_back_ios_new_rounded,
- color: Colors.white, size: 14),
- const SizedBox(width: 6),
- Text(
- 'Profil',
- style: TextStyle(
- color: Colors.white,
- fontWeight: FontWeight.bold,
- fontSize: isShort ? 12: 13,
- letterSpacing: 0.3,
- ),
- ),
- ],
- ),
- ),
- );
- }
-
- Widget _buildSettingsButton(BuildContext context, bool isShort) {
- return Container(
- width: isShort ? 38: 44,
- height: isShort ? 38: 44,
- decoration: BoxDecoration(
- shape: BoxShape.circle,
- color: const Color(0xFF08213B).withValues(alpha: 0.9),
- border: Border.all(
- color: const Color(0xFF00D9FF).withValues(alpha: 0.5),
- width: 1.5,
- ),
- boxShadow: [
- BoxShadow(
- color: const Color(0xFF00D9FF).withValues(alpha: 0.2),
- blurRadius: 10,
- ),
- ],
- ),
- child: IconButton(
- padding: EdgeInsets.zero,
- icon: const Icon(Icons.settings_rounded, color: Colors.white, size: 20),
- onPressed: () {
- ScaffoldMessenger.of(context).showSnackBar(
- const SnackBar(
- content: Text('Pengaturan sedang dikembangkan.'),
- duration: Duration(milliseconds: 1500),
- ),
- );
- },
- ),
- );
- }
-
- Widget _buildHomeButton(BuildContext context, bool isShort) {
- return Container(
- width: isShort ? 44: 50,
- height: isShort ? 44: 50,
- decoration: BoxDecoration(
- shape: BoxShape.circle,
- color: const Color(0xFF08213B).withValues(alpha: 0.9),
- border: Border.all(
- color: const Color(0xFF00D9FF).withValues(alpha: 0.6),
- width: 2,
- ),
- boxShadow: [
- BoxShadow(
- color: const Color(0xFF00D9FF).withValues(alpha: 0.35),
- blurRadius: 14,
- spreadRadius: 1,
- ),
- ],
- ),
- child: IconButton(
- padding: EdgeInsets.zero,
- icon: const Icon(Icons.home_rounded, color: Colors.white, size: 24),
- onPressed: () => Navigator.maybePop(context),
- ),
- );
- }
-
- void _showEditNameDialog(BuildContext context) {
- ScaffoldMessenger.of(context).showSnackBar(
- const SnackBar(
- content: Text('Fitur Edit Profil diaktifkan.'),
- duration: Duration(milliseconds: 1500),
- ),
- );
- }
+  void _showEditNameDialog(BuildContext context) {
+    final textController = TextEditingController(text: _playerName);
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF0B2240),
+          title: const Text(
+            'Ubah Nama Profil',
+            style: TextStyle(color: Colors.white, fontSize: 16),
+          ),
+          content: TextField(
+            controller: textController,
+            style: const TextStyle(color: Colors.white),
+            decoration: const InputDecoration(
+              hintText: 'Masukkan nama...',
+              hintStyle: TextStyle(color: Colors.white54),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final updated = textController.text.trim();
+                if (updated.isNotEmpty) {
+                  setState(() => _playerName = updated);
+                }
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
