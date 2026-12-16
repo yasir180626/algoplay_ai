@@ -135,20 +135,15 @@ class _EmoAiScreenState extends State<EmoAiScreen>
     super.dispose();
   }
 
-  void _startTypewriterAndSpeak(String text, {bool autoSpeak = true}) {
+  void _startTypewriterOnly(String text, {int stepMs = 48}) {
     _typewriterTimer?.cancel();
     setState(() {
       _fullEmoResponse = text;
       _visibleEmoResponse = '';
     });
 
-    if (autoSpeak && !_isMuted) {
-      unawaited(_speakText(text));
-    }
-
     int index = 0;
-    const step = 2;
-    _typewriterTimer = Timer.periodic(const Duration(milliseconds: 28), (timer) {
+    _typewriterTimer = Timer.periodic(Duration(milliseconds: stepMs), (timer) {
       if (!mounted) {
         timer.cancel();
         return;
@@ -158,7 +153,7 @@ class _EmoAiScreenState extends State<EmoAiScreen>
         timer.cancel();
         return;
       }
-      index = math.min(index + step, text.length);
+      index = math.min(index + 1, text.length);
       setState(() {
         _visibleEmoResponse = text.substring(0, index);
       });
@@ -192,12 +187,34 @@ class _EmoAiScreenState extends State<EmoAiScreen>
     }
   }
 
-  Future<void> _speakText(String text) async {
+  Future<void> _speakAndAnimateText(
+    String text, {
+    bool autoSpeak = true,
+  }) async {
+    _typewriterTimer?.cancel();
+    _fullEmoResponse = text;
+
+    if (!autoSpeak || _isMuted) {
+      setState(() => _emoStatus = 'SIAP MEMBANTU');
+      _startTypewriterOnly(text, stepMs: 28);
+      return;
+    }
+
     final cleaned = _cleanTextForSpeech(text);
-    if (cleaned.isEmpty || _isMuted) return;
+    if (cleaned.isEmpty) {
+      _startTypewriterOnly(text, stepMs: 28);
+      return;
+    }
+
     await _audioPlayer.stop();
     await _flutterTts.stop();
-    if (mounted) setState(() => _isSpeaking = true);
+
+    if (mounted) {
+      setState(() {
+        _emoStatus = 'MENYIAPKAN SUARA...';
+        _visibleEmoResponse = 'Menyiapkan suara...';
+      });
+    }
 
     try {
       final emo = selectedEmoCharacter.value ?? emoCharacterList.first;
@@ -208,13 +225,30 @@ class _EmoAiScreenState extends State<EmoAiScreen>
       );
       if (!mounted || _isMuted) return;
 
+      final pcmBytes = math.max(0, audioBytes.length - 44);
+      final durationMs = (pcmBytes / 48.0).round();
+      final msPerChar = text.isNotEmpty
+          ? (durationMs / text.length).clamp(32, 75).round()
+          : 48;
+
+      setState(() {
+        _isSpeaking = true;
+        _emoStatus = 'BERBICARA';
+      });
+
       await _audioPlayer.play(
         BytesSource(audioBytes, mimeType: 'audio/wav'),
       );
+      _startTypewriterOnly(text, stepMs: msPerChar);
     } catch (e) {
       debugPrint('Suara neural fallback ke TTS lokal: $e');
       if (!mounted || _isMuted) return;
-      await _flutterTts.speak(cleaned);
+      setState(() {
+        _isSpeaking = true;
+        _emoStatus = 'BERBICARA';
+      });
+      unawaited(_flutterTts.speak(cleaned));
+      _startTypewriterOnly(text, stepMs: 52);
     }
   }
 
@@ -226,7 +260,7 @@ class _EmoAiScreenState extends State<EmoAiScreen>
       await _flutterTts.stop();
       if (mounted) setState(() => _isSpeaking = false);
     } else {
-      await _speakText(_fullEmoResponse);
+      await _speakAndAnimateText(_fullEmoResponse);
     }
   }
 
@@ -285,10 +319,9 @@ class _EmoAiScreenState extends State<EmoAiScreen>
 
       if (!mounted) return;
       setState(() {
-        _emoStatus = 'BERBICARA';
         _chatHistory.add(_ChatMessage(text: aiResponse.text, isEmo: true));
       });
-      _startTypewriterAndSpeak(aiResponse.text, autoSpeak: true);
+      await _speakAndAnimateText(aiResponse.text, autoSpeak: true);
     } catch (error) {
       if (!mounted) return;
       final errorMsg = error.toString().replaceAll('Exception: ', '');
@@ -298,7 +331,7 @@ class _EmoAiScreenState extends State<EmoAiScreen>
           _ChatMessage(text: errorMsg, isEmo: true, isError: true),
         );
       });
-      _startTypewriterAndSpeak(errorMsg, autoSpeak: false);
+      _startTypewriterOnly(errorMsg, stepMs: 28);
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
@@ -362,7 +395,7 @@ class _EmoAiScreenState extends State<EmoAiScreen>
   void _speakGreeting() {
     final emo = selectedEmoCharacter.value ?? emoCharacterList.first;
     final greeting = 'Halo! Aku ${emo['name']}. Ada kode yang ingin kita bahas?';
-    _startTypewriterAndSpeak(greeting, autoSpeak: true);
+    unawaited(_speakAndAnimateText(greeting, autoSpeak: true));
   }
 
   Future<void> _showEmoPickerModal() async {
@@ -823,7 +856,7 @@ class _EmoAiScreenState extends State<EmoAiScreen>
   // ==========================================
   Widget _buildFramelessFloatingDialogue(Color accentColor) {
     return GestureDetector(
-      onTap: () => _speakText(_fullEmoResponse),
+      onTap: () => unawaited(_speakAndAnimateText(_fullEmoResponse)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
