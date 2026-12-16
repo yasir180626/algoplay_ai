@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -8,6 +9,7 @@ import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../../services/ai/ai_provider_manager.dart';
+import '../../services/gemini_chat_service.dart';
 import '../../utils/fullscreen_helper.dart';
 import 'emo_state.dart';
 
@@ -27,11 +29,14 @@ class _EmoAiScreenState extends State<EmoAiScreen>
   final TextEditingController _controller = TextEditingController();
   final ScrollController _dialogueScrollController = ScrollController();
   final AIProviderManager _aiManager = AIProviderManager();
+  final GeminiChatService _chatService = GeminiChatService();
+  final AudioPlayer _audioPlayer = AudioPlayer();
   final FlutterTts _flutterTts = FlutterTts();
   final SpeechToText _speechToText = SpeechToText();
 
   late final AnimationController _hoverController;
   late final AnimationController _waveController;
+  late final StreamSubscription<void> _audioCompleteSub;
 
   final List<_ChatMessage> _chatHistory = [
     const _ChatMessage(
@@ -63,6 +68,9 @@ class _EmoAiScreenState extends State<EmoAiScreen>
     ]);
     FullscreenHelper.enableFullscreen();
     loadSelectedEmo();
+    _audioCompleteSub = _audioPlayer.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _isSpeaking = false);
+    });
 
     _hoverController = AnimationController(
       vsync: this,
@@ -119,8 +127,11 @@ class _EmoAiScreenState extends State<EmoAiScreen>
     _waveController.dispose();
     _controller.dispose();
     _dialogueScrollController.dispose();
+    unawaited(_audioCompleteSub.cancel());
+    _chatService.close();
     unawaited(_flutterTts.stop());
     unawaited(_speechToText.stop());
+    unawaited(_audioPlayer.dispose());
     super.dispose();
   }
 
@@ -163,6 +174,9 @@ class _EmoAiScreenState extends State<EmoAiScreen>
     return raw
         .replaceAll(RegExp(r'```[\s\S]*?```'), ' Berikut contoh kodenya. ')
         .replaceAll(RegExp(r'[*_`#>]'), '')
+        .replaceAll(':', ',')
+        .replaceAll('/', ' atau ')
+        .replaceAll('\n', '. ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
   }
@@ -170,15 +184,33 @@ class _EmoAiScreenState extends State<EmoAiScreen>
   Future<void> _speakText(String text) async {
     final cleaned = _cleanTextForSpeech(text);
     if (cleaned.isEmpty || _isMuted) return;
+    await _audioPlayer.stop();
     await _flutterTts.stop();
-    setState(() => _isSpeaking = true);
-    await _flutterTts.speak(cleaned);
+    if (mounted) setState(() => _isSpeaking = true);
+
+    try {
+      final emo = selectedEmoCharacter.value ?? emoCharacterList.first;
+      final audioBytes = await _chatService.synthesizeSpeech(
+        text: cleaned,
+        personality: emo['personality'] as String,
+      );
+      if (!mounted || _isMuted) return;
+
+      await _audioPlayer.play(
+        BytesSource(audioBytes, mimeType: 'audio/wav'),
+      );
+    } catch (e) {
+      debugPrint('Suara neural fallback ke TTS lokal: $e');
+      if (!mounted || _isMuted) return;
+      await _flutterTts.speak(cleaned);
+    }
   }
 
   Future<void> _toggleMute() async {
     final nextMuted = !_isMuted;
     setState(() => _isMuted = nextMuted);
     if (nextMuted) {
+      await _audioPlayer.stop();
       await _flutterTts.stop();
       if (mounted) setState(() => _isSpeaking = false);
     } else {
@@ -194,6 +226,7 @@ class _EmoAiScreenState extends State<EmoAiScreen>
       await _speechToText.stop();
       setState(() => _isListening = false);
     }
+    await _audioPlayer.stop();
     await _flutterTts.stop();
     _typewriterTimer?.cancel();
 
@@ -288,6 +321,7 @@ class _EmoAiScreenState extends State<EmoAiScreen>
       return;
     }
 
+    await _audioPlayer.stop();
     await _flutterTts.stop();
     setState(() {
       _isSpeaking = false;
