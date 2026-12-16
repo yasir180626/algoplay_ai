@@ -86,8 +86,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   Future<void> _loadActiveCharacter() async {
     final activeName = await CharacterStateService.load(forceRefresh: true);
     final resolvedAsset = CharacterStateService.modelAssetFor(activeName);
-    // Let the replaced menu route finish disposing its ModelViewer WebView.
-    await Future<void>.delayed(const Duration(milliseconds: 400));
+    await Future<void>.delayed(const Duration(milliseconds: 220));
     if (mounted) {
       setState(() {
         _selectedModelAsset = resolvedAsset;
