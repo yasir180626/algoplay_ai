@@ -304,7 +304,7 @@ class _CharacterScreenState extends State<CharacterScreen>
                     Positioned(
                       left: screenW * 0.17,
                       right: screenW * 0.25,
-                      top: isCompact ? 46 : 56,
+                      top: isCompact ? 60 : 72,
                       bottom: isCompact ? 80 : 94,
                       child: _buildCharacterStage(current, isCompact),
                     ),
@@ -615,8 +615,10 @@ class _CharacterScreenState extends State<CharacterScreen>
         disableZoom: true,
         disablePan: true,
         interactionPrompt: InteractionPrompt.none,
-        cameraOrbit: '0deg 78deg 2.5m',
-        cameraTarget: '0m 0.85m 0m',
+        cameraTarget: '0m 0.95m 0m',
+        cameraOrbit: '0deg 84deg 3.85m',
+        minCameraOrbit: 'auto 84deg 3.85m',
+        maxCameraOrbit: 'auto 84deg 3.85m',
       ),
     );
   }

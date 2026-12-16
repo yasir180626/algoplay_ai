@@ -179,8 +179,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                 disableZoom: true,
                                 disablePan: true,
                                 interactionPrompt: InteractionPrompt.none,
-                                cameraOrbit: '0deg 78deg 2.6m',
-                                cameraTarget: '0m 0.85m 0m',
+                                cameraTarget: '0m 0.95m 0m',
+                                cameraOrbit: '0deg 85deg 4.1m',
+                                minCameraOrbit: 'auto 85deg 4.1m',
+                                maxCameraOrbit: 'auto 85deg 4.1m',
                                 backgroundColor: Colors.transparent,
                               ),
                             ),
@@ -263,7 +265,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
-          Navigator.push(
+          Navigator.pushReplacement(
             context,
             MaterialPageRoute(builder: (_) => const ProfileScreen()),
           );

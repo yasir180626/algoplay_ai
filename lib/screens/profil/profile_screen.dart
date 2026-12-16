@@ -2,6 +2,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 
+import '../main_menu_screen.dart';
 import '../../services/character_state.dart';
 import '../../utils/fullscreen_helper.dart';
 import '../ai tutor/emo_state.dart';
@@ -85,8 +86,8 @@ class _ProfileScreenState extends State<ProfileScreen>
   Future<void> _loadActiveCharacter() async {
     final activeName = await CharacterStateService.load(forceRefresh: true);
     final resolvedAsset = CharacterStateService.modelAssetFor(activeName);
-    // Jeda singkat agar WebView ModelViewer dari layar sebelumnya selesai dilepas
-    await Future<void>.delayed(const Duration(milliseconds: 220));
+    // Let the replaced menu route finish disposing its ModelViewer WebView.
+    await Future<void>.delayed(const Duration(milliseconds: 400));
     if (mounted) {
       setState(() {
         _selectedModelAsset = resolvedAsset;
@@ -248,7 +249,10 @@ class _ProfileScreenState extends State<ProfileScreen>
         ],
       ),
       child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
+        padding: EdgeInsets.only(bottom: isShort ? 12 : 16),
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -467,14 +471,14 @@ class _ProfileScreenState extends State<ProfileScreen>
             const SizedBox(height: 7),
             Wrap(
               spacing: 8,
-              runSpacing: 8,
+              runSpacing: isShort ? 6 : 8,
               children: _badges.map((badge) {
                 final color = badge['color'] as Color;
                 return Tooltip(
                   message: badge['name'] as String,
                   child: Container(
-                    width: isShort ? 38 : 44,
-                    height: isShort ? 38 : 44,
+                    width: isShort ? 34 : 44,
+                    height: isShort ? 34 : 44,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: const Color(0xFF0A1D36),
@@ -492,7 +496,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     child: Icon(
                       badge['icon'] as IconData,
                       color: color,
-                      size: isShort ? 20 : 22,
+                      size: isShort ? 18 : 22,
                     ),
                   ),
                 );
@@ -559,10 +563,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                           disableZoom: true,
                           disablePan: true,
                           interactionPrompt: InteractionPrompt.none,
-                          cameraTarget: '0m 0.92m 0m',
-                          cameraOrbit: '0deg 82deg 2.8m',
-                          minCameraOrbit: 'auto 82deg 2.8m',
-                          maxCameraOrbit: 'auto 82deg 2.8m',
+                          cameraTarget: '0m 0.95m 0m',
+                          cameraOrbit: '0deg 84deg 3.85m',
+                          minCameraOrbit: 'auto 84deg 3.85m',
+                          maxCameraOrbit: 'auto 84deg 3.85m',
                           backgroundColor: Colors.transparent,
                         ),
                       ),
@@ -664,10 +668,17 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
+  void _goBackToMenu(BuildContext context) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const MainMenuScreen()),
+    );
+  }
+
   Widget _buildBackButton(BuildContext context, bool isShort) {
     return InkWell(
       borderRadius: BorderRadius.circular(20),
-      onTap: () => Navigator.maybePop(context),
+      onTap: () => _goBackToMenu(context),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
@@ -682,13 +693,13 @@ class _ProfileScreenState extends State<ProfileScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
-              Icons.arrow_back_ios_new_rounded,
+              Icons.home_rounded,
               color: Colors.white,
               size: 14,
             ),
             const SizedBox(width: 6),
             Text(
-              'Profil',
+              'Home',
               style: TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
