@@ -229,8 +229,7 @@ class GeminiChatService {
     final model = await getModel();
 
     // Susun riwayat percakapan yang valid (alternating user -> model -> user)
-    final contents =
-        _buildValidContents(history: history, currentQuestion: question);
+    final contents = _buildValidContents(history: history, currentQuestion: question);
 
     final systemPrompt =
         'Kamu adalah $characterName, tutor AI pintar di aplikasi pembelajaran algoritma "AlgoPlay". '
@@ -270,8 +269,7 @@ class GeminiChatService {
       } on GeminiChatException catch (e) {
         lastErrorMessage = e.message;
         // Hanya coba fallback jika model tidak ditemukan (404)
-        if (!e.message.contains('tidak ditemukan') &&
-            !e.message.contains('404')) {
+        if (!e.message.contains('tidak ditemukan') && !e.message.contains('404')) {
           rethrow;
         }
       }
@@ -457,8 +455,7 @@ class GeminiChatService {
     } on TimeoutException {
       throw const GeminiChatException('Pembuatan suara EMO terlalu lama.');
     } on http.ClientException {
-      throw const GeminiChatException(
-          'Tidak dapat terhubung ke layanan suara.');
+      throw const GeminiChatException('Tidak dapat terhubung ke layanan suara.');
     } catch (e) {
       throw GeminiChatException('Gagal memproses suara: $e');
     }
