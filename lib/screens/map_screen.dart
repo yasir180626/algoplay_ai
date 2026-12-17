@@ -424,8 +424,8 @@ class _MapScreenState extends State<MapScreen> {
                   color: current
                       ? Colors.white
                       : unlocked
-                      ? const Color(0xFFFFF0A0)
-                      : Colors.white38,
+                          ? const Color(0xFFFFF0A0)
+                          : Colors.white38,
                   width: current ? 4 : 2,
                 ),
                 boxShadow: [
@@ -467,7 +467,9 @@ class _MapScreenState extends State<MapScreen> {
                     Icon(
                       Icons.star_rounded,
                       size: 12,
-                      color: index < stars ? const Color(0xFFFFD54F) : Colors.white38,
+                      color: index < stars
+                          ? const Color(0xFFFFD54F)
+                          : Colors.white38,
                     ),
                 ],
               ),
