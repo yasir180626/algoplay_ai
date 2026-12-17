@@ -17,13 +17,14 @@ class AdventureProgressService {
     final savedStars = <int, int>{};
     for (var level = 1; level <= 5; level++) {
       savedStars[level] =
-          (prefs.getInt('$_starsKey\_$level') ?? 0).clamp(0, 3).toInt();
+          (prefs.getInt('${_starsKey}_$level') ?? 0).clamp(0, 3).toInt();
     }
 
     levelStars.value = savedStars;
   }
 
-  static bool isUnlocked(int level) => level <= unlockedLevel.value;
+  static bool isUnlocked(int level) =>
+      level >= 1 && level <= unlockedLevel.value && level <= 5;
 
   static int getStars(int level) => levelStars.value[level] ?? 0;
 
@@ -40,7 +41,7 @@ class AdventureProgressService {
         : currentUnlockedLevel;
 
     if (newStars > oldStars) {
-      await prefs.setInt('$_starsKey\_$level', newStars);
+      await prefs.setInt('${_starsKey}_$level', newStars);
     }
     if (newUnlockedLevel != currentUnlockedLevel) {
       await prefs.setInt(_unlockedKey, newUnlockedLevel);

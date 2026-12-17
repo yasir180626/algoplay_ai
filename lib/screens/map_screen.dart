@@ -215,24 +215,25 @@ class _MapScreenState extends State<MapScreen> {
                           (x: 0.79, y: 0.47),
                         ];
                         return Stack(
-                          children: [
-                            for (var index = 0;
-                                index < positions.length;
-                                index++)
-                              _levelNode(
+                          children: List<Widget>.generate(
+                            positions.length,
+                            (index) {
+                              final level = index + 1;
+                              return _levelNode(
                                 w: w,
                                 h: h,
                                 x: positions[index].x,
                                 y: positions[index].y,
-                                number: index + 1,
-                                unlocked: index + 1 <= unlockedLevel,
-                                current: index + 1 == unlockedLevel,
-                                stars: levelStars[index + 1] ?? 0,
-                                onTap: index + 1 <= unlockedLevel
-                                    ? () => _showLevel(context, index + 1)
+                                number: level,
+                                unlocked: level <= unlockedLevel,
+                                current: level == unlockedLevel,
+                                stars: levelStars[level] ?? 0,
+                                onTap: level <= unlockedLevel
+                                    ? () => _showLevel(context, level)
                                     : null,
-                              ),
-                          ],
+                              );
+                            },
+                          ),
                         );
                       },
                     );
