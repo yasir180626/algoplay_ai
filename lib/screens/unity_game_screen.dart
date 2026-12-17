@@ -174,16 +174,17 @@ class _UnityGameScreenState extends State<UnityGameScreen> {
               onUnityCreated: _onUnityCreated,
               onUnityMessage: _onUnityMessage,
             ),
-            if (_loading)
+            if (_loading || _errorMessage != null)
               ColoredBox(
                 color: const Color(0xFF071426),
                 child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const CircularProgressIndicator(
-                        color: Color(0xFFFFD54F),
-                      ),
+                      if (_loading)
+                        const CircularProgressIndicator(
+                          color: Color(0xFFFFD54F),
+                        ),
                       const SizedBox(height: 18),
                       Text(
                         _errorMessage ?? 'Memuat Map Petualangan...',
