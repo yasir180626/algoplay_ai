@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../services/character_state.dart';
 import '../utils/fullscreen_helper.dart';
-import 'word map/isometric_world_screen.dart';
+import 'unity_game_screen.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -474,11 +475,32 @@ class _MapScreenState extends State<MapScreen> {
             child: const Text('BATAL', style: TextStyle(color: Colors.white54)),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
+              Navigator.pop(context);
+
+              late final String character;
+              try {
+                character = await CharacterStateService.load();
+              } catch (error, stackTrace) {
+                debugPrint('Gagal memuat karakter untuk petualangan: '
+                    '$error\n$stackTrace');
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Karakter gagal dimuat. Coba lagi.'),
+                  ),
+                );
+                return;
+              }
+
+              if (!context.mounted) return;
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const IsometricWorldScreen(),
+                  builder: (_) => UnityGameScreen(
+                    selectedCharacter: character,
+                    level: level,
+                  ),
                 ),
               );
             },
@@ -486,7 +508,7 @@ class _MapScreenState extends State<MapScreen> {
               backgroundColor: gold,
               foregroundColor: navy,
             ),
-            child: const Text('MULAI PETUALANGAN 2.5D'),
+            child: const Text('MULAI PETUALANGAN'),
           ),
         ],
       ),
