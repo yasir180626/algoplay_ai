@@ -417,10 +417,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           color: Colors.white,
           size: isShort ? 16 : 18,
         ),
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const GameSettingsScreen()),
-        ),
+      onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const MapScreen(),
+            ),
+          );
+        },
       ),
     );
   }
