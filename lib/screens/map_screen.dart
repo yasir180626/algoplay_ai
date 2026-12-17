@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../services/adventure_progress_service.dart';
 import '../services/character_state.dart';
 import '../utils/fullscreen_helper.dart';
 import 'unity_game_screen.dart';
@@ -20,6 +23,19 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     FullscreenHelper.enableFullscreen();
+    unawaited(_initializeAdventureProgress());
+  }
+
+  Future<void> _initializeAdventureProgress() async {
+    try {
+      await AdventureProgressService.init();
+    } catch (error, stackTrace) {
+      debugPrint('Gagal memuat progres petualangan: $error\n$stackTrace');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Progres level gagal dimuat.')),
+      );
+    }
   }
 
   @override
@@ -184,51 +200,44 @@ class _MapScreenState extends State<MapScreen> {
               ),
 
               // TITIK LEVEL DI SEPANJANG JALUR
-              _levelNode(
-                w: w,
-                h: h,
-                x: 0.12,
-                y: 0.69,
-                number: 1,
-                unlocked: true,
-                current: true,
-                onTap: () => _showLevel(context, 1),
-              ),
-              _levelNode(
-                w: w,
-                h: h,
-                x: 0.29,
-                y: 0.54,
-                number: 2,
-                unlocked: false,
-                onTap: null,
-              ),
-              _levelNode(
-                w: w,
-                h: h,
-                x: 0.46,
-                y: 0.63,
-                number: 3,
-                unlocked: false,
-                onTap: null,
-              ),
-              _levelNode(
-                w: w,
-                h: h,
-                x: 0.63,
-                y: 0.42,
-                number: 4,
-                unlocked: false,
-                onTap: null,
-              ),
-              _levelNode(
-                w: w,
-                h: h,
-                x: 0.79,
-                y: 0.47,
-                number: 5,
-                unlocked: false,
-                onTap: null,
+              Positioned.fill(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: AdventureProgressService.unlockedLevel,
+                  builder: (context, unlockedLevel, _) {
+                    return ValueListenableBuilder<Map<int, int>>(
+                      valueListenable: AdventureProgressService.levelStars,
+                      builder: (context, levelStars, _) {
+                        const positions = [
+                          (x: 0.12, y: 0.69),
+                          (x: 0.29, y: 0.54),
+                          (x: 0.46, y: 0.63),
+                          (x: 0.63, y: 0.42),
+                          (x: 0.79, y: 0.47),
+                        ];
+                        return Stack(
+                          children: [
+                            for (var index = 0;
+                                index < positions.length;
+                                index++)
+                              _levelNode(
+                                w: w,
+                                h: h,
+                                x: positions[index].x,
+                                y: positions[index].y,
+                                number: index + 1,
+                                unlocked: index + 1 <= unlockedLevel,
+                                current: index + 1 == unlockedLevel,
+                                stars: levelStars[index + 1] ?? 0,
+                                onTap: index + 1 <= unlockedLevel
+                                    ? () => _showLevel(context, index + 1)
+                                    : null,
+                              ),
+                          ],
+                        );
+                      },
+                    );
+                  },
+                ),
               ),
 
               // PANEL MISI
@@ -390,6 +399,7 @@ class _MapScreenState extends State<MapScreen> {
     required double y,
     required int number,
     required bool unlocked,
+    required int stars,
     bool current = false,
     VoidCallback? onTap,
   }) {
@@ -449,6 +459,18 @@ class _MapScreenState extends State<MapScreen> {
                 ),
               ),
             ),
+            if (stars > 0)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var index = 0; index < 3; index++)
+                    Icon(
+                      Icons.star_rounded,
+                      size: 12,
+                      color: index < stars ? const Color(0xFFFFD54F) : Colors.white38,
+                    ),
+                ],
+              ),
           ],
         ),
       ),
