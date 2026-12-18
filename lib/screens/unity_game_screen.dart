@@ -111,10 +111,14 @@ class _UnityGameScreenState extends State<UnityGameScreen> {
 
     final completedLevel = int.tryParse(parts[1]);
     final stars = int.tryParse(parts[2]);
-    if (completedLevel != widget.level || stars == null) return;
+    if (completedLevel == null ||
+        completedLevel != widget.level ||
+        stars == null) {
+      return;
+    }
 
     try {
-      await AdventureProgressService.completeLevel(completedLevel!, stars);
+      await AdventureProgressService.completeLevel(completedLevel, stars);
     } catch (error, stackTrace) {
       debugPrint('Gagal menyimpan progres level: $error\n$stackTrace');
       if (!mounted) return;
