@@ -1,6 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../services/firebase_service.dart';
 import '../widgets/social_auth_options.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -14,6 +17,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   bool obscurePassword = true;
+  bool isLoading = false;
+  bool isGoogleLoading = false;
 
   @override
   void dispose() {
@@ -23,19 +28,43 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _showProviderMessage(String provider) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Login $provider belum aktif. Konfigurasi OAuth belum tersedia.',
+  Future<void> _handleSocialAuth(String provider) async {
+    if (!provider.toLowerCase().contains('google')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Registrasi $provider belum aktif. Gunakan email atau Google.',
+          ),
         ),
-      ),
-    );
+      );
+      return;
+    }
+
+    if (isGoogleLoading) return;
+    setState(() => isGoogleLoading = true);
+    try {
+      final credential = await FirebaseService.signInWithGoogle();
+      if (credential?.user != null && mounted) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    } on FirebaseAuthException catch (error) {
+      if (mounted) _showAuthError(error);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Registrasi Google gagal: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => isGoogleLoading = false);
+    }
   }
 
-  void _register() {
-    if (usernameController.text.trim().isEmpty ||
-        emailController.text.trim().isEmpty ||
+  Future<void> _register() async {
+    final displayName = usernameController.text.trim();
+    final email = emailController.text.trim();
+    if (displayName.isEmpty ||
+        email.isEmpty ||
         passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -45,12 +74,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
+    setState(() => isLoading = true);
+    try {
+      await FirebaseService.createAccount(
+        email: email,
+        password: passwordController.text,
+        displayName: displayName,
+      );
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+    } on FirebaseAuthException catch (error) {
+      if (mounted) _showAuthError(error);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Pendaftaran gagal: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
+  }
+
+  void _showAuthError(FirebaseAuthException error) {
+    final message = switch (error.code) {
+      'email-already-in-use' => 'Email sudah terdaftar.',
+      'invalid-email' => 'Format email tidak valid.',
+      'weak-password' => 'Password terlalu lemah.',
+      'network-request-failed' => 'Koneksi internet bermasalah.',
+      _ => 'Autentikasi gagal: ${error.message ?? error.code}',
+    };
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Pendaftaran belum aktif. Layanan autentikasi belum dikonfigurasi.',
-        ),
-      ),
+      SnackBar(content: Text(message)),
     );
   }
 
@@ -127,6 +181,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 10),
                           TextField(
+                            enabled: !isLoading,
                             controller: usernameController,
                             style: const TextStyle(
                               color: Colors.white,
@@ -139,6 +194,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 8),
                           TextField(
+                            enabled: !isLoading,
                             controller: emailController,
                             keyboardType: TextInputType.emailAddress,
                             style: const TextStyle(
@@ -152,43 +208,43 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 8),
                           TextField(
+                            enabled: !isLoading,
                             controller: passwordController,
                             obscureText: obscurePassword,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 13,
                             ),
-                            decoration:
-                                _inputDecoration(
-                                  label: 'Password',
-                                  icon: Icons.lock_outline,
-                                ).copyWith(
-                                  suffixIcon: IconButton(
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(),
-                                    tooltip: obscurePassword
-                                        ? 'Tampilkan password'
-                                        : 'Sembunyikan password',
-                                    onPressed: () {
-                                      setState(() {
-                                        obscurePassword = !obscurePassword;
-                                      });
-                                    },
-                                    icon: Icon(
-                                      obscurePassword
-                                          ? Icons.visibility
-                                          : Icons.visibility_off,
-                                      color: Colors.white70,
-                                      size: 18,
-                                    ),
-                                  ),
+                            decoration: _inputDecoration(
+                              label: 'Password',
+                              icon: Icons.lock_outline,
+                            ).copyWith(
+                              suffixIcon: IconButton(
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                tooltip: obscurePassword
+                                    ? 'Tampilkan password'
+                                    : 'Sembunyikan password',
+                                onPressed: () {
+                                  setState(() {
+                                    obscurePassword = !obscurePassword;
+                                  });
+                                },
+                                icon: Icon(
+                                  obscurePassword
+                                      ? Icons.visibility
+                                      : Icons.visibility_off,
+                                  color: Colors.white70,
+                                  size: 18,
                                 ),
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 10),
                           SizedBox(
                             height: 40,
                             child: ElevatedButton(
-                              onPressed: _register,
+                              onPressed: isLoading ? null : _register,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.cyanAccent,
                                 foregroundColor: const Color(0xFF071426),
@@ -200,13 +256,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   fontSize: 14,
                                 ),
                               ),
-                              child: const Text('DAFTAR'),
+                              child: isLoading
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Color(0xFF071426),
+                                      ),
+                                    )
+                                  : const Text('DAFTAR'),
                             ),
                           ),
                           const SizedBox(height: 8),
-                          SocialAuthOptions(
-                            onProviderSelected: _showProviderMessage,
-                          ),
+                          if (isGoogleLoading)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.cyanAccent,
+                                ),
+                              ),
+                            )
+                          else
+                            SocialAuthOptions(
+                              onProviderSelected: _handleSocialAuth,
+                            ),
                           const SizedBox(height: 4),
                           TextButton(
                             style: TextButton.styleFrom(
@@ -214,9 +290,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               minimumSize: const Size(0, 26),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
-                            onPressed: () => Navigator.pop(context),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const LoginScreen(),
+                                ),
+                              );
+                            },
                             child: const Text(
-                              'Kembali ke Login',
+                              'Sudah punya akun? Masuk',
                               style: TextStyle(fontSize: 12),
                             ),
                           ),

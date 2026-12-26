@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/ai/ai_provider_manager.dart';
+import '../../services/firebase_service.dart';
+import '../../services/lobby_bgm_service.dart';
 import '../../services/progress_service.dart';
-import 'ai_settings_screen.dart';
+import '../auth_gate.dart';
 
 class GameSettingsScreen extends StatefulWidget {
   const GameSettingsScreen({super.key});
@@ -37,6 +40,9 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
   bool _aiTutorEnabled = true;
   double _volume = 0.75;
   double _brightness = 0.7;
+  double _joystickScale = 1.0;
+  double _controlOpacity = 0.85;
+  String _selectedBgmTrack = LobbyBgmService.tracks.first.id;
   bool _isLoading = true;
   bool _isCheckingAi = false;
   String? _aiStatus;
@@ -61,6 +67,7 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
 
   Future<void> _loadSettings() async {
     try {
+      await LobbyBgmService.instance.init();
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
@@ -76,6 +83,11 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
         _volume = prefs.getDouble('game_settings_volume') ?? _volume;
         _brightness =
             prefs.getDouble('game_settings_brightness') ?? _brightness;
+        _joystickScale =
+            (prefs.getDouble('joystick_scale') ?? 1.0).clamp(0.7, 1.4);
+        _controlOpacity =
+            (prefs.getDouble('control_opacity') ?? 0.85).clamp(0.3, 1.0);
+        _selectedBgmTrack = LobbyBgmService.instance.selectedTrackId;
         _isLoading = false;
       });
     } catch (error, stackTrace) {
@@ -104,6 +116,9 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
       await prefs.setBool('game_settings_ai_tutor', _aiTutorEnabled);
       await prefs.setDouble('game_settings_volume', _volume);
       await prefs.setDouble('game_settings_brightness', _brightness);
+      await prefs.setDouble('joystick_scale', _joystickScale);
+      await prefs.setDouble('control_opacity', _controlOpacity);
+      await prefs.setString('lobby_bgm_track', _selectedBgmTrack);
       return true;
     } catch (error, stackTrace) {
       debugPrint('Gagal menyimpan pengaturan permainan: $error\n$stackTrace');
@@ -175,6 +190,75 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
     if (confirmed != true) return;
     await ProgressService.resetProgress();
     if (mounted) _showMessage('Progres permainan sudah direset.');
+  }
+
+  Future<void> _confirmLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _panel,
+        title: const Text(
+          'Logout / Ganti Akun',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: const Text(
+          'Apakah Anda yakin ingin keluar dari akun ini?',
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.orangeAccent),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    await LobbyBgmService.instance.stop();
+    await FirebaseService.signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const AuthGate()),
+      (route) => false,
+    );
+  }
+
+  Future<void> _confirmExitApp() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _panel,
+        title: const Text(
+          'Keluar Aplikasi',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: const Text(
+          'Apakah Anda yakin ingin keluar?',
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    await LobbyBgmService.instance.stop();
+    await SystemNavigator.pop();
   }
 
   void _showMessage(String message) {
@@ -374,6 +458,82 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
           value: _controlMode,
           onChanged: (value) => _updateSetting(() => _controlMode = value),
         ),
+        _dividerLabel('ANALOG & TOMBOL KONTROL'),
+        _sliderSetting(
+          'Ukuran Analog',
+          _joystickScale,
+          (value) => _updateSetting(() => _joystickScale = value),
+          compact,
+          min: 0.7,
+          max: 1.4,
+        ),
+        _sliderSetting(
+          'Opacity Tombol & Analog',
+          _controlOpacity,
+          (value) => _updateSetting(() => _controlOpacity = value),
+          compact,
+          min: 0.3,
+          max: 1.0,
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 92,
+                decoration: BoxDecoration(
+                  color: _background,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.white12),
+                ),
+                child: Center(
+                  child: Opacity(
+                    opacity: _controlOpacity,
+                    child: Transform.scale(
+                      scale: _joystickScale * 0.65,
+                      child: Container(
+                        width: 76,
+                        height: 76,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.black.withValues(alpha: 0.35),
+                          border: Border.all(
+                            color: _cyan.withValues(alpha: 0.6),
+                            width: 2,
+                          ),
+                        ),
+                        child: Center(
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: _cyan,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            OutlinedButton.icon(
+              onPressed: () => _updateSetting(() {
+                _joystickScale = 1.0;
+                _controlOpacity = 0.85;
+              }),
+              icon: const Icon(Icons.restore_rounded, size: 16),
+              label: const Text('Reset Default'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Catatan: Diterapkan pada analog Flutter. Integrasi ke Canvas Unity dijadwalkan pada v2.0.',
+          style: TextStyle(color: Colors.white54, fontSize: 10),
+        ),
       ],
     );
   }
@@ -404,7 +564,7 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle('PENGATURAN SUARA', 'Atur audio permainan'),
+        _sectionTitle('PENGATURAN SUARA', 'Atur audio permainan & backsound lobi'),
         _dividerLabel('SALURAN AUDIO'),
         _switchRow(
           'Efek suara',
@@ -413,16 +573,53 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
           (value) => _updateSetting(() => _soundEnabled = value),
         ),
         _switchRow(
-          'Musik latar',
-          'Musik selama bermain',
+          'Musik latar (Lobi)',
+          'Putar backsound lobi secara berulang',
           _musicEnabled,
-          (value) => _updateSetting(() => _musicEnabled = value),
+          (value) {
+            _updateSetting(() => _musicEnabled = value);
+            unawaited(LobbyBgmService.instance.setMusicEnabled(value));
+          },
         ),
         _sliderSetting(
           'Volume utama',
           _volume,
-          (value) => _updateSetting(() => _volume = value),
+          (value) {
+            _updateSetting(() => _volume = value);
+            unawaited(LobbyBgmService.instance.setVolume(value));
+          },
           compact,
+        ),
+        _dividerLabel('PILIH BACKSOUND LOBI'),
+        DropdownButtonFormField<String>(
+          key: ValueKey(_selectedBgmTrack),
+          initialValue: _selectedBgmTrack,
+          dropdownColor: _panel,
+          style: const TextStyle(color: Colors.white, fontSize: 12),
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: _background,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(9)),
+          ),
+          items: LobbyBgmService.tracks
+              .map(
+                (track) => DropdownMenuItem<String>(
+                  value: track.id,
+                  child: Text(track.title),
+                ),
+              )
+              .toList(),
+          onChanged: (value) {
+            if (value == null) return;
+            _updateSetting(() => _selectedBgmTrack = value);
+            unawaited(LobbyBgmService.instance.setTrack(value));
+          },
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'File .mp3 BGM dapat ditempatkan di assets/audio/bgm/ dan didaftarkan di pubspec.yaml.',
+          style: TextStyle(color: Colors.white54, fontSize: 10),
         ),
       ],
     );
@@ -432,22 +629,13 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle('AI TUTOR', 'Kelola tutor dan koneksi AI'),
+        _sectionTitle('AI TUTOR', 'Kelola asisten belajar AI'),
         _dividerLabel('ASISTEN PEMBELAJARAN'),
         _switchRow(
           'EMO AI Tutor',
           'Aktifkan bantuan belajar berbasis AI',
           _aiTutorEnabled,
           (value) => _updateSetting(() => _aiTutorEnabled = value),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const AISettingsScreen()),
-          ),
-          icon: const Icon(Icons.tune_rounded),
-          label: const Text('Konfigurasi AI Tutor'),
         ),
         if (_aiStatus != null) ...[
           const SizedBox(height: 8),
@@ -470,6 +658,30 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionTitle('AKUN', 'Pengaturan akun dan data permainan'),
+        _dividerLabel('AKSES AKUN & APLIKASI'),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _confirmLogout,
+              icon: const Icon(Icons.logout_rounded, size: 18),
+              label: const Text('Logout / Ganti Akun'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.orangeAccent,
+                side: const BorderSide(color: Colors.orangeAccent),
+              ),
+            ),
+            FilledButton.icon(
+              onPressed: _confirmExitApp,
+              icon: const Icon(Icons.power_settings_new_rounded, size: 18),
+              label: const Text('Keluar Aplikasi'),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+              ),
+            ),
+          ],
+        ),
         _dividerLabel('DATA LOKAL'),
         const Text(
           'Preferensi disimpan secara lokal di perangkat. Reset progres hanya menghapus XP, level, dan misi selesai.',
@@ -666,8 +878,11 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
     String title,
     double value,
     ValueChanged<double> onChanged,
-    bool compact,
-  ) {
+    bool compact, {
+    double min = 0.0,
+    double max = 1.0,
+  }) {
+    final clamped = value.clamp(min, max);
     return Padding(
       padding: EdgeInsets.only(top: compact ? 10 : 16),
       child: Column(
@@ -679,7 +894,7 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
                   child: Text(title,
                       style:
                           const TextStyle(color: Colors.white, fontSize: 12))),
-              Text('${(value * 100).round()}%',
+              Text('${(clamped * 100).round()}%',
                   style: const TextStyle(color: _cyan, fontSize: 11)),
             ],
           ),
@@ -691,7 +906,12 @@ class _GameSettingsScreenState extends State<GameSettingsScreen> {
               overlayColor: _cyan.withValues(alpha: 0.15),
               trackHeight: 3,
             ),
-            child: Slider(value: value, onChanged: onChanged),
+            child: Slider(
+              value: clamped,
+              min: min,
+              max: max,
+              onChanged: onChanged,
+            ),
           ),
         ],
       ),

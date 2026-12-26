@@ -16,6 +16,40 @@ class FirebaseService {
   static Stream<User?> get authStateChanges => _auth.authStateChanges();
   static String? get uid => _auth.currentUser?.uid;
 
+  static Future<UserCredential> createAccount({
+    required String email,
+    required String password,
+    required String displayName,
+  }) async {
+    final UserCredential credential =
+        await _auth.createUserWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    final User? user = credential.user;
+    if (user != null) {
+      await user.updateDisplayName(displayName.trim());
+      await user.reload();
+      await ensureUserProfile(_auth.currentUser ?? user);
+    }
+    return credential;
+  }
+
+  static Future<UserCredential> signInWithEmailPassword({
+    required String email,
+    required String password,
+  }) async {
+    final UserCredential credential = await _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    final User? user = credential.user;
+    if (user != null) {
+      await ensureUserProfile(user, recordLogin: true);
+    }
+    return credential;
+  }
+
   static Future<UserCredential?> signInWithGoogle() async {
     final GoogleAuthProvider googleProvider = GoogleAuthProvider()
       ..addScope('email')
@@ -42,7 +76,7 @@ class FirebaseService {
 
     final User? user = userCredential.user;
     if (user != null) {
-      await _syncPlayerProfile(user);
+      await ensureUserProfile(user, recordLogin: true);
     }
     return userCredential;
   }
@@ -59,38 +93,67 @@ class FirebaseService {
   static DocumentReference<Map<String, dynamic>> _userDoc(String uid) =>
       _db.collection(usersCollection).doc(uid);
 
-  static Future<Map<String, dynamic>> _syncPlayerProfile(User user) async {
+  static Future<void> ensureUserProfile(
+    User user, {
+    bool recordLogin = false,
+  }) async {
     final DocumentReference<Map<String, dynamic>> docRef = _userDoc(user.uid);
-    final DocumentSnapshot<Map<String, dynamic>> snapshot = await docRef.get();
+    await _db.runTransaction<void>((Transaction transaction) async {
+      final DocumentSnapshot<Map<String, dynamic>> snapshot =
+          await transaction.get(docRef);
+      final Map<String, dynamic> existing =
+          snapshot.data() ?? <String, dynamic>{};
+      final String displayName = user.displayName?.trim().isNotEmpty == true
+          ? user.displayName!.trim()
+          : (existing['displayName'] as String?) ??
+              (existing['username'] as String?) ??
+              user.email?.split('@').first ??
+              'Player';
 
-    if (!snapshot.exists || snapshot.data() == null) {
-      final Map<String, dynamic> initialData = <String, dynamic>{
-        'uid': user.uid,
-        'username': user.displayName ?? 'Coder',
-        'email': user.email ?? '',
-        'photoUrl': user.photoURL ?? '',
-        'selectedCharacter': 'Timo',
-        'level': 1,
-        'xp': 0,
-        'coins': 100,
-        'streak': 1,
-        'lastLogin': FieldValue.serverTimestamp(),
-        'createdAt': FieldValue.serverTimestamp(),
+      final Map<String, dynamic> profile = <String, dynamic>{
+        'email': user.email ?? existing['email'] ?? '',
+        'displayName': displayName,
+        'selectedCharacter':
+            (existing['selectedCharacter'] as String? ?? 'timo')
+                .trim()
+                .toLowerCase(),
+        'xp': existing['xp'] ?? 0,
+        'level': existing['level'] ?? 1,
+        'coins': existing['coins'] ?? 0,
+        'streak': existing['streak'] ?? 1,
+        'badges': existing['badges'] ?? <String>[],
+        'unlockedLevel': existing['unlockedLevel'] ?? 1,
+        'completedLevels': existing['completedLevels'] ?? <int>[],
         'updatedAt': FieldValue.serverTimestamp(),
       };
 
-      await docRef.set(initialData, SetOptions(merge: true));
-      final DocumentSnapshot<Map<String, dynamic>> created = await docRef.get();
-      return created.data() ?? initialData;
-    }
+      if (!snapshot.exists) {
+        profile['createdAt'] = FieldValue.serverTimestamp();
+        profile['lastLogin'] = FieldValue.serverTimestamp();
+      } else if (recordLogin) {
+        final Timestamp? lastLogin = existing['lastLogin'] is Timestamp
+            ? existing['lastLogin'] as Timestamp
+            : null;
+        final DateTime today = DateTime.now();
+        int streak = (existing['streak'] as num?)?.toInt() ?? 1;
+        if (lastLogin != null) {
+          final DateTime last = lastLogin.toDate();
+          final DateTime todayDate =
+              DateTime(today.year, today.month, today.day);
+          final DateTime lastDate = DateTime(last.year, last.month, last.day);
+          final int dayDifference = todayDate.difference(lastDate).inDays;
+          if (dayDifference == 1) {
+            streak++;
+          } else if (dayDifference > 1) {
+            streak = 1;
+          }
+        }
+        profile['streak'] = streak;
+        profile['lastLogin'] = FieldValue.serverTimestamp();
+      }
 
-    await docRef.update(<String, dynamic>{
-      'lastLogin': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
+      transaction.set(docRef, profile, SetOptions(merge: true));
     });
-
-    final DocumentSnapshot<Map<String, dynamic>> updated = await docRef.get();
-    return updated.data() ?? snapshot.data()!;
   }
 
   static Future<Map<String, dynamic>?> getPlayerData() async {
@@ -121,6 +184,18 @@ class FirebaseService {
       ...data,
       'updatedAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  static Future<void> updateDisplayName(String displayName) async {
+    final user = _auth.currentUser;
+    final normalized = displayName.trim();
+    if (user == null) throw StateError('User belum login');
+    if (normalized.isEmpty) {
+      throw ArgumentError.value(displayName, 'displayName');
+    }
+
+    await user.updateDisplayName(normalized);
+    await updatePlayerData(<String, dynamic>{'displayName': normalized});
   }
 
   static Future<void> addCoins(int amount) async {
@@ -166,7 +241,9 @@ class FirebaseService {
       final DocumentReference<Map<String, dynamic>> ref = _userDoc(userId);
       final DocumentSnapshot<Map<String, dynamic>> snapshot =
           await transaction.get(ref);
-      if (!snapshot.exists) return;
+      if (!snapshot.exists) {
+        return;
+      }
 
       final int currentXp = (snapshot.data()?['xp'] as num?)?.toInt() ?? 0;
       final int newXp = currentXp + amount;
@@ -260,8 +337,101 @@ class FirebaseService {
   }
 
   static Future<void> selectCharacter(String characterId) async {
+    final String normalized = characterId.trim().toLowerCase();
+    if (normalized.isEmpty) {
+      throw ArgumentError.value(characterId, 'characterId');
+    }
     await updatePlayerData(<String, dynamic>{
-      'selectedCharacter': characterId,
+      'selectedCharacter': normalized,
+    });
+  }
+
+  static bool isValidChallengeResult({
+    required int level,
+    required bool passed,
+    required int score,
+  }) {
+    if (!passed || level < 1 || level > 3 || score < 0 || score > 100) {
+      return false;
+    }
+    if (level == 3) return score >= 80;
+    return score == 100;
+  }
+
+  static Future<bool> recordChallengeResult({
+    required int level,
+    required bool passed,
+    required int score,
+  }) async {
+    if (!isValidChallengeResult(level: level, passed: passed, score: score)) {
+      return false;
+    }
+
+    final String? userId = uid;
+    if (userId == null) throw StateError('User belum login');
+
+    final DocumentReference<Map<String, dynamic>> userRef = _userDoc(userId);
+    final DocumentReference<Map<String, dynamic>> resultRef =
+        userRef.collection('gameResults').doc();
+    final int xpReward = switch (level) {
+      1 => 100,
+      2 => 150,
+      3 => 200,
+      _ => 0,
+    };
+    final int coinReward = switch (level) {
+      1 => 50,
+      2 => 75,
+      3 => 100,
+      _ => 0,
+    };
+    final String badge = switch (level) {
+      1 => 'logic_starter',
+      2 => 'zero_bug_run',
+      3 => 'predict_master',
+      _ => '',
+    };
+
+    return _db.runTransaction<bool>((Transaction transaction) async {
+      final DocumentSnapshot<Map<String, dynamic>> snapshot =
+          await transaction.get(userRef);
+      if (!snapshot.exists || snapshot.data() == null) {
+        throw StateError('Profil pemain tidak ditemukan');
+      }
+
+      final Map<String, dynamic> data = snapshot.data()!;
+      final List<int> completedLevels = (data['completedLevels'] as List? ?? [])
+          .whereType<num>()
+          .map((num value) => value.toInt())
+          .toList();
+      final int unlockedLevel = (data['unlockedLevel'] as num?)?.toInt() ?? 1;
+      if (completedLevels.contains(level) || level > unlockedLevel) {
+        return false;
+      }
+
+      final int currentXp = (data['xp'] as num?)?.toInt() ?? 0;
+      final int newXp = currentXp + xpReward;
+      final int nextUnlockedLevel =
+          level < 5 && level >= unlockedLevel ? level + 1 : unlockedLevel;
+
+      transaction.update(userRef, <String, dynamic>{
+        'xp': newXp,
+        'level': levelFromXp(newXp),
+        'coins': FieldValue.increment(coinReward),
+        'unlockedLevel': nextUnlockedLevel,
+        'completedLevels': FieldValue.arrayUnion(<int>[level]),
+        'badges': FieldValue.arrayUnion(<String>[badge]),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      transaction.set(resultRef, <String, dynamic>{
+        'level': level,
+        'score': score,
+        'passed': passed,
+        'xpGained': xpReward,
+        'coinsGained': coinReward,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      return true;
     });
   }
 

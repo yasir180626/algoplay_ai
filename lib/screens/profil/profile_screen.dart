@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 
 import '../main_menu_screen.dart';
 import '../../services/character_state.dart';
+import '../../services/firebase_service.dart';
 import '../../utils/fullscreen_helper.dart';
 import '../ai tutor/emo_state.dart';
 import '../settings/game_settings_screen.dart';
@@ -17,55 +20,24 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen>
     with SingleTickerProviderStateMixin {
-  String _playerName = 'Nadiah';
+  String _playerName = 'Player';
   final String _location = 'Jawa Timur No.32 Angola';
   final String _quote = '"Belajar hari ini, jadi versi terbaik esok!"';
-  final int _playerLevel = 5;
-  final int _currentXp = 320;
-  final int _maxXp = 500;
-  final int _totalPoints = 5042;
-  final int _heroCount = 64;
-  final int _emblemCount = 195;
+  int _playerLevel = 1;
+  int _currentXp = 0;
+  int _maxXp = 100;
+  int _totalPoints = 0;
+  int _streak = 0;
 
   String _selectedModelAsset = 'assets/characters/timo.glb';
   bool _isModelReady = false;
   final AudioPlayer _audioPlayer = AudioPlayer();
+  StreamSubscription<Map<String, dynamic>?>? _profileSubscription;
 
   late final AnimationController _floatController;
   late final Animation<double> _floatAnimation;
 
-  final List<Map<String, dynamic>> _badges = [
-    {
-      'name': 'Rank S-42',
-      'icon': Icons.military_tech_rounded,
-      'color': const Color(0xFFFF6B6B),
-    },
-    {
-      'name': 'Rank S-61',
-      'icon': Icons.military_tech_rounded,
-      'color': const Color(0xFFFFA500),
-    },
-    {
-      'name': 'Medal Mystical Glory',
-      'icon': Icons.star_rounded,
-      'color': const Color(0xFFFFD700),
-    },
-    {
-      'name': 'Juno MCL',
-      'icon': Icons.shield_rounded,
-      'color': const Color(0xFF00D9FF),
-    },
-    {
-      'name': 'The Lone Star',
-      'icon': Icons.star_half_rounded,
-      'color': const Color(0xFFAB47BC),
-    },
-    {
-      'name': 'Endless Variety',
-      'icon': Icons.auto_awesome_rounded,
-      'color': const Color(0xFF29B6F6),
-    },
-  ];
+  List<Map<String, dynamic>> _badges = [];
 
   @override
   void initState() {
@@ -73,6 +45,16 @@ class _ProfileScreenState extends State<ProfileScreen>
     FullscreenHelper.enableFullscreen();
     loadSelectedEmo();
     _loadActiveCharacter();
+    _profileSubscription = FirebaseService.streamPlayerData().listen(
+      _applyPlayerProfile,
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('Gagal menerima profil pemain: $error\n$stackTrace');
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profil pemain gagal dimuat.')),
+        );
+      },
+    );
 
     _floatController = AnimationController(
       duration: const Duration(seconds: 2),
@@ -85,15 +67,93 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Future<void> _loadActiveCharacter() async {
-    final activeName = await CharacterStateService.load(forceRefresh: true);
-    final resolvedAsset = CharacterStateService.modelAssetFor(activeName);
-    await Future<void>.delayed(const Duration(milliseconds: 220));
-    if (mounted) {
-      setState(() {
-        _selectedModelAsset = resolvedAsset;
-        _isModelReady = true;
-      });
+    try {
+      final activeName = await CharacterStateService.load(forceRefresh: true);
+      final resolvedAsset = CharacterStateService.modelAssetFor(activeName);
+      await Future<void>.delayed(const Duration(milliseconds: 220));
+      if (mounted) {
+        setState(() {
+          _selectedModelAsset = resolvedAsset;
+          _isModelReady = true;
+        });
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Gagal memuat karakter profil: $error\n$stackTrace');
+      if (mounted) {
+        setState(() => _isModelReady = true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Karakter profil gagal dimuat.')),
+        );
+      }
     }
+  }
+
+  void _applyPlayerProfile(Map<String, dynamic>? profile) {
+    if (!mounted || profile == null) return;
+
+    final xp = (profile['xp'] as num?)?.toInt() ?? 0;
+    final level =
+        (profile['level'] as num?)?.toInt() ?? FirebaseService.levelFromXp(xp);
+    final currentFloor = _xpAtLevel(level);
+    final nextFloor = _xpAtLevel(level + 1);
+    final badgeIds = (profile['badges'] as List? ?? []).whereType<String>();
+
+    setState(() {
+      _playerName = profile['displayName'] as String? ?? 'Player';
+      _playerLevel = level;
+      _currentXp =
+          (xp - currentFloor).clamp(0, nextFloor - currentFloor).toInt();
+      _maxXp = nextFloor - currentFloor;
+      _totalPoints = (profile['coins'] as num?)?.toInt() ?? 0;
+      _streak = (profile['streak'] as num?)?.toInt() ?? 0;
+      _badges = badgeIds.map(_badgePresentation).toList();
+    });
+  }
+
+  static const List<int> _xpThresholds = <int>[
+    0,
+    100,
+    250,
+    450,
+    700,
+    1000,
+    1400,
+    1900,
+    2500,
+    3200,
+  ];
+
+  int _xpAtLevel(int level) {
+    final index = level - 1;
+    if (index < _xpThresholds.length) {
+      return _xpThresholds[index.clamp(0, 9).toInt()];
+    }
+    return _xpThresholds.last + (index - _xpThresholds.length + 1) * 500;
+  }
+
+  Map<String, dynamic> _badgePresentation(String id) {
+    return switch (id) {
+      'logic_starter' => <String, dynamic>{
+          'name': 'Logic Starter',
+          'icon': Icons.lightbulb_rounded,
+          'color': const Color(0xFFFFD54F),
+        },
+      'zero_bug_run' => <String, dynamic>{
+          'name': 'Zero-Bug Run',
+          'icon': Icons.bug_report_rounded,
+          'color': const Color(0xFF00E676),
+        },
+      'predict_master' => <String, dynamic>{
+          'name': 'Predict Master',
+          'icon': Icons.psychology_rounded,
+          'color': const Color(0xFF00D9FF),
+        },
+      _ => <String, dynamic>{
+          'name': id,
+          'icon': Icons.military_tech_rounded,
+          'color': const Color(0xFFAB47BC),
+        },
+    };
   }
 
   Future<void> _playCharacterVoice() async {
@@ -115,6 +175,10 @@ class _ProfileScreenState extends State<ProfileScreen>
   void dispose() {
     _floatController.dispose();
     _audioPlayer.dispose();
+    final profileSubscription = _profileSubscription;
+    if (profileSubscription != null) {
+      unawaited(profileSubscription.cancel());
+    }
     super.dispose();
   }
 
@@ -427,19 +491,19 @@ class _ProfileScreenState extends State<ProfileScreen>
               children: [
                 Expanded(
                   child: _buildStatCard(
-                    icon: Icons.person_rounded,
-                    value: '$_heroCount',
-                    label: 'Hero',
-                    color: const Color(0xFF29B6F6),
+                    icon: Icons.local_fire_department_rounded,
+                    value: '$_streak',
+                    label: 'Streak',
+                    color: const Color(0xFFFF8A24),
                     isShort: isShort,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _buildStatCard(
-                    icon: Icons.shield_rounded,
-                    value: '$_emblemCount',
-                    label: 'Emblem',
+                    icon: Icons.military_tech_rounded,
+                    value: '${_badges.length}',
+                    label: 'Badges',
                     color: const Color(0xFFCE93D8),
                     isShort: isShort,
                   ),
@@ -449,7 +513,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   child: _buildStatCard(
                     icon: Icons.stars_rounded,
                     value: '$_totalPoints',
-                    label: 'Points',
+                    label: 'Coins',
                     color: const Color(0xFFFFD54F),
                     isShort: isShort,
                   ),
@@ -472,35 +536,42 @@ class _ProfileScreenState extends State<ProfileScreen>
             Wrap(
               spacing: 8,
               runSpacing: isShort ? 6 : 8,
-              children: _badges.map((badge) {
-                final color = badge['color'] as Color;
-                return Tooltip(
-                  message: badge['name'] as String,
-                  child: Container(
-                    width: isShort ? 34 : 44,
-                    height: isShort ? 34 : 44,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFF0A1D36),
-                      border: Border.all(
-                        color: color.withValues(alpha: 0.75),
-                        width: 1.5,
+              children: _badges.isEmpty
+                  ? [
+                      const Text(
+                        'Selesaikan tantangan untuk mendapat badge.',
+                        style: TextStyle(color: Colors.white70, fontSize: 10),
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: color.withValues(alpha: 0.25),
-                          blurRadius: 8,
+                    ]
+                  : _badges.map((badge) {
+                      final color = badge['color'] as Color;
+                      return Tooltip(
+                        message: badge['name'] as String,
+                        child: Container(
+                          width: isShort ? 34 : 44,
+                          height: isShort ? 34 : 44,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFF0A1D36),
+                            border: Border.all(
+                              color: color.withValues(alpha: 0.75),
+                              width: 1.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: color.withValues(alpha: 0.25),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            badge['icon'] as IconData,
+                            color: color,
+                            size: isShort ? 18 : 22,
+                          ),
                         ),
-                      ],
-                    ),
-                    child: Icon(
-                      badge['icon'] as IconData,
-                      color: color,
-                      size: isShort ? 18 : 22,
-                    ),
-                  ),
-                );
-              }).toList(),
+                      );
+                    }).toList(),
             ),
           ],
         ),
@@ -760,11 +831,25 @@ class _ProfileScreenState extends State<ProfileScreen>
               child: const Text('Batal'),
             ),
             ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 final updated = textController.text.trim();
                 if (updated.isNotEmpty) {
-                  setState(() => _playerName = updated);
+                  try {
+                    await FirebaseService.updateDisplayName(updated);
+                    if (mounted) setState(() => _playerName = updated);
+                  } catch (error, stackTrace) {
+                    debugPrint('Gagal memperbarui nama profil: '
+                        '$error\n$stackTrace');
+                    if (!dialogContext.mounted) return;
+                    ScaffoldMessenger.of(dialogContext).showSnackBar(
+                      const SnackBar(
+                        content: Text('Nama profil gagal disimpan.'),
+                      ),
+                    );
+                    return;
+                  }
                 }
+                if (!dialogContext.mounted) return;
                 Navigator.pop(dialogContext);
               },
               child: const Text('Simpan'),

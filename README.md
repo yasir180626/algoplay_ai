@@ -1,237 +1,86 @@
-# algoplay_ai
+# AlgoPlay AI
 
-A new Flutter project.
+**AlgoPlay AI** adalah aplikasi game edukasi berbasis mobile (**Flutter + Unity 6.6**) yang menggabungkan petualangan 3D interaktif dengan asisten belajar kecerdasan buatan (**EMO AI**) untuk membantu pengguna memahami konsep algoritma dan pemrograman secara menyenangkan.
 
-## Getting Started
+---
 
-This project is a starting point for a Flutter application.
+## Arsitektur Sistem
 
-A few resources to get you started if this is your first Flutter project:
+Aplikasi ini dibangun dengan arsitektur hybrid **Flutter + Unity** yang berjalan pada **Android 15 (API 35)**:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+1. **Flutter (UI Lobi, Autentikasi, Pengaturan & AI Tutor)**
+   - Mengelola alur autentikasi, lobi utama 3D (`model_viewer_plus`), peta dunia (`MapScreen`), profil pemain, pencapaian, serta antarmuka chat **EMO AI**.
+2. **Custom MethodChannel Bridge (`algoplay/unity_bridge`)**
+   - Menghubungkan Flutter dengan modul `android/unityLibrary` secara native tanpa bergantung pada plugin pihak ketiga yang tidak kompatibel dengan Unity 6.6.
+   - Komponen utama: `MainActivity.kt`, `UnityBridgeHolder`, `lib/services/unity_bridge_service.dart`, dan `lib/screens/unity_game_screen.dart`.
+3. **Firebase Backend**
+   - **Firebase Authentication**: Login Email/Password dan Google Sign-In dengan sesi persisten (`AuthGate`).
+   - **Cloud Firestore**: Menyimpan profil pemain, XP, level, koin, streak login, progres level, serta karakter aktif (`Timo` / `Milo`).
+4. **EMO AI Multi-Provider Fallback**
+   - Mendukung beberapa penyedia AI (Gemini, OpenAI, DeepSeek, OpenRouter) melalui `AIProviderManager` dengan mekanisme fallback otomatis.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+---
 
-AlgoPlay AI
-AlgoPlay AI adalah prototipe aplikasi pembelajaran algoritma dan pemrograman untuk pemula yang dirancang dengan pendekatan permainan interaktif (gamification) dan konsep AI Tutor sebagai pendamping belajar.
-Status: prototipe dalam pengembangan. Fitur yang dijelaskan dalam proposal belum tentu semuanya selesai atau telah diuji. Perbarui status berdasarkan kode dan pengujian aktual.
+## Fitur v1.0 yang Berjalan
 
-Tujuan
-Membantu pemula mempelajari algoritma dan pemrograman melalui materi bertahap, latihan interaktif, dan elemen gamifikasi.
-Fitur yang direncanakan
-- Materi dasar algoritma dan pemrograman.
-- Quiz, Code Puzzle, Bug Hunter, dan Predict Output.
-- Gamifikasi: XP, level, badge, streak, dan progres.
-- AI Tutor untuk memberikan penjelasan atau petunjuk.
-- Antarmuka permainan, termasuk title screen, menu utama, dan pemilihan karakter.
-Catatan: daftar ini merupakan rancangan fitur. Jangan menganggap fitur telah tersedia sebelum diperiksa dan diuji.
-Teknologi
-- Flutter dan Dart
-- Visual Studio Code
-- Git dan GitHub
-- shared_preferences telah ditambahkan sebagai dependensi untuk preferensi lokal; fungsi penyimpanan pilihan karakter masih perlu diverifikasi melalui pengujian.
-- Chrome/Microsoft Edge untuk pengujian Flutter Web
-Integrasi API AI, database, dan fitur lain hanya dianggap tersedia jika benar-benar sudah diterapkan di kode.
-Struktur proyek
-Contoh struktur umum Flutter (sesuaikan dengan folder aktual repositori):
+- **Penguncian Orientasi Landscape & Immersive Fullscreen**: Seluruh layar lobi dan gameplay terkunci dalam mode landscape (`FullscreenHelper`).
+- **Login Persisten & Manajemen Akun**: Autentikasi Firebase & Google Sign-In, serta fitur **Logout / Ganti Akun** dan **Keluar Aplikasi** dengan dialog konfirmasi di Pengaturan.
+- **Sinkronisasi Karakter Timo / Milo**: Pemilihan karakter di lobi tersinkronisasi ke Unity melalui bridge `SetPlayerCharacter` saat memulai gameplay.
+- **Lobi 3D & Peta Petualangan**: Pratinjau karakter 3D di lobi, navigasi World Map, Profil, dan Pencapaian.
+- **EMO AI Tutor**: Asisten belajar interaktif dengan dukungan Text-to-Speech (`flutter_tts`) dan Speech-to-Text (`speech_to_text`).
+- **Pengaturan Audio & Kontrol**:
+  - Pengaturan backsound lobi (`LobbyBgmService`) yang otomatis berhenti sementara saat masuk ke `UnityGameScreen` dan lanjut kembali saat kembali ke lobi.
+  - Pengaturan skala analog (`joystick_scale`: 70%–140%) dan transparansi kontrol (`control_opacity`: 30%–100%) dengan pratinjau langsung.
 
-algoplay_ai/
-├── android/
-├── web/
-├── test/
-│
-├── assets/
-│   ├── images/
-│   │   ├── backgrounds/
-|   |   |__ badges/
-│   │   ├── characters/
-│   │   ├── npc/
-│   │   ├── maps/
-|   |   |__ reference/
-│   │   └── ui/
-|   |       |__ buttons/
-|   |       |__ icons/
-|   |       |__ panels/    
-│   ├── audio/
-│   │   ├── bgm/
-│   │   └── sfx/
-│   ├── fonts/
-│   └── animations/
-│
-├── lib/
-│   ├── main.dart
-│   │
-│   ├── app/
-│   │   ├── app.dart
-│   │   ├── routes.dart
-│   │   └── theme.dart
-│   │
-│   ├── core/
-│   │   ├── constants/
-│   │   │   ├── app_colors.dart
-│   │   │   ├── app_strings.dart
-│   │   │   └── app_constants.dart
-│   │   ├── utils/
-│   │   │   ├── validators.dart
-│   │   │   └── formatters.dart
-│   │   └── errors/
-│   │       └── app_exceptions.dart
-│   │
-│   ├── screens/
-│   │   ├── splash/
-│   │   │   └── splash_screen.dart
-│   │   ├── auth/
-│   │   │   ├── login_screen.dart
-│   │   │   └── register_screen.dart
-│   │   ├── title/
-│   │   │   └── title_screen.dart
-│   │   ├── main_menu/
-│   │   │   └── main_menu_screen.dart
-│   │   ├── character/
-│   │   │   └── character_screen.dart
-│   │   ├── dashboard/
-│   │   │   └── dashboard_screen.dart
-│   │   ├── world_map/
-│   │   │   └── world_map_screen.dart
-│   │   ├── mission/
-│   │   │   └── mission_screen.dart
-│   │   ├── lesson/
-│   │   │   └── lesson_screen.dart
-│   │   ├── challenge/
-│   │   │   ├── challenge_screen.dart
-│   │   │   ├── code_puzzle_screen.dart
-│   │   │   ├── bug_hunter_screen.dart
-│   │   │   ├── predict_output_screen.dart
-│   │   │   └── algorithm_challenge_screen.dart
-│   │   ├── result/
-│   │   │   └── result_screen.dart
-│   │   ├── progress/
-│   │   │   └── progress_screen.dart
-│   │   ├── achievement/
-│   │   │   └── achievement_screen.dart
-│   │   ├── profile/
-│   │   │   └── profile_screen.dart
-│   │   └── ai_tutor/
-│   │       └── ai_tutor_screen.dart
-│   │
-│   ├── game/
-│   │   ├── algo_play_game.dart
-│   │   ├── components/
-│   │   │   ├── player_component.dart
-│   │   │   ├── npc_component.dart
-│   │   │   ├── obstacle_component.dart
-│   │   │   └── world_component.dart
-│   │   ├── maps/
-│   │   │   └── beginner_forest_map.dart
-│   │   └── systems/
-│   │       ├── collision_system.dart
-│   │       └── interaction_system.dart
-│   │
-│   ├── models/
-│   │   ├── user_model.dart
-│   │   ├── lesson_model.dart
-│   │   ├── mission_model.dart
-│   │   ├── challenge_model.dart
-│   │   ├── question_model.dart
-│   │   ├── progress_model.dart
-│   │   ├── achievement_model.dart
-│   │   └── ai_message_model.dart
-│   │
-│   ├── services/
-│   │   ├── auth_service.dart
-│   │   ├── storage_service.dart
-│   │   ├── lesson_service.dart
-│   │   ├── challenge_service.dart
-│   │   ├── progress_service.dart
-│   │   ├── achievement_service.dart
-│   │   └── ai_tutor_service.dart
-│   │
-│   ├── data/
-│   │   ├── local/
-│   │   │   └── local_storage.dart
-│   │   └── repositories/
-│   │       ├── lesson_repository.dart
-│   │       ├── challenge_repository.dart
-│   │       └── progress_repository.dart
-│   │
-│   ├── widgets/
-│   │   ├── app_button.dart
-│   │   ├── app_card.dart
-│   │   ├── loading_widget.dart
-│   │   ├── progress_bar.dart
-│   │   ├── xp_badge.dart
-│   │   └── character_avatar.dart
-│   │
-│   └── features/
-│       ├── gamification/
-│       │   ├── xp_manager.dart
-│       │   ├── level_manager.dart
-│       │   └── streak_manager.dart
-│       └── learning/
-│           ├── learning_path.dart
-│           └── lesson_catalog.dart
-│
-├── pubspec.yaml
-├── pubspec.lock
-├── analysis_options.yaml
-├── README.md
-├── AI_DECLARATION.md
-└── .gitignore
+---
 
-## struktur file yang sedang berjalan
-C:\ALGOPLAY_AI\LIB
-│   main.dart
-│   
-├───screens
-│       achievement_screen.dart
-│       ai_tutor_screen.dart
-│       character_screen.dart
-│       login_screen.dart
-│       main_menu_screen.dart
-│       map_screen.dart
-│       register_screen.dart
-│       splash_screen.dart
-│       title_screen.dart
-│       
-└───widgets
-        interactive_game_character.dart
-        social_auth_options.dart
+## Cara Menjalankan Proyek
 
-Persiapan
-Pasang Flutter SDK, Git, dan editor kode. Jalankan:
-flutter --version
-flutter doctor
-Menjalankan aplikasi
-1. Kloning repositori:
-   git clone https://github.com/yasir180626/algoplay_ai.git
-   cd algoplay_ai
-2. Unduh dependensi:
-   flutter pub get
-3. Periksa perangkat yang tersedia:
-   flutter devices
-4. Jalankan di Chrome jika Chrome terdeteksi:
-   flutter run -d chrome
-Untuk menjalankan di Android, Android SDK dan emulator/perangkat harus sudah terpasang serta terdeteksi oleh Flutter.
-Pengujian
-Catat skenario, hasil aktual, dan status pengujian sebelum menyatakan fitur berhasil. Pengujian Android tidak boleh dinyatakan berhasil jika belum dijalankan pada emulator/perangkat Android.
-Area	Status yang perlu diverifikasi
-Title screen, menu utama, pemilihan karakter	Uji pada versi kode terbaru
-Penyimpanan karakter dengan shared_preferences	Dependensi ditambahkan; perilaku belum dinyatakan terverifikasi
-Flutter Web	Isi berdasarkan hasil uji aktual
-Android	Isi setelah emulator/perangkat terdeteksi dan diuji
-Modul pembelajaran, gamifikasi, AI Tutor	Sesuaikan dengan implementasi aktual
+### Prasyarat
+- Flutter SDK (Dart `>=3.0.0 <4.0.0`)
+- Android Studio / Android SDK (target API 35, `arm64-v8a`)
+- File konfigurasi Firebase (`android/app/google-services.json`, `lib/firebase_options.dart`) dan `gemini.env.json` (jika menggunakan AI Tutor)
 
+### Langkah Menjalankan
+```bash
+# 1. Unduh dependensi Flutter
+flutter pub get
 
-Penggunaan AI
-ChatGPT dapat digunakan sebagai alat bantu memahami kode, membahas solusi, menelaah pesan kesalahan, dan menyusun dokumentasi. Semua saran harus diperiksa dan diuji oleh pengembang. Rincian penggunaan AI ada di [AI_DECLARATION.md]
-Pengembang
-- Nama: Muhamad Yasir
-- NPM: 2413025006
-- Kelas: PTI 2024B
-- Program Studi: Pendidikan Teknologi Informasi, Universitas Lampung
-Repositori
-https://github.com/yasir180626/algoplay_ai.git
+# 2. Analisis kode statis
+flutter analyze
+
+# 3. Build APK Debug (arm64-v8a)
+flutter build apk --debug --target-platform android-arm64
+
+# 4. Jalankan pada perangkat fisik Android
+flutter run
+```
+
+> **Catatan BGM Lobi:** Untuk menambahkan file musik latar lobi berformat `.mp3`, simpan file di `assets/audio/bgm/` lalu daftarkan pada bagian `assets:` di `pubspec.yaml`.
+
+---
+
+## Rilis APK & Dokumentasi Pengujian (23124RA7EO)
+
+- **Link APK Rilis (Debug/Release):** `[Tambahkan Link Google Drive / GitHub Releases di sini]`
+- **Perangkat Uji Fisik:** `23124RA7EO` (Android 15 / API 35)
+
+### Galeri Screenshot (23124RA7EO)
+- `[Placeholder Screenshot 1: Halaman Login & Lobi Utama]`
+- `[Placeholder Screenshot 2: Pemilihan Karakter Timo / Milo]`
+- `[Placeholder Screenshot 3: Gameplay Unity 3D via algoplay/unity_bridge]`
+- `[Placeholder Screenshot 4: Layar Pengaturan & EMO AI Tutor]`
+
+---
+
+## Roadmap Pengembangan v2.0
+
+| No | Area | Rencana Fitur v2.0 |
+|----|------|---------------------|
+| 1 | Kamera Gameplay | Kontrol kamera drag langsung di layar tanpa tombol mata |
+| 2 | Antarmuka Gameplay | Menu pause titik tiga di pojok layar |
+| 3 | Navigasi Dunia | Minimap real-time berbasis `RenderTexture` |
+| 4 | Status Karakter | Bar HP karakter dan indikator status di HUD Unity |
+| 5 | Sistem Misi | Sistem misi dan penunjuk arah objektif ala Genshin Impact |
+| 6 | Kontrol Analog | Sinkronisasi nilai `joystick_scale` & `control_opacity` ke Canvas Unity |
+| 7 | Aset Dunia 3D | Penambahan aset low-poly kastil, desa, NPC `NavMeshAgent` patrol, dan hewan hutan |

@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'firebase_service.dart';
+
 /// State manajemen global untuk karakter aktif di Lobby (Milo / Timo)
 /// serta sinkronisasi antara model 3D (.glb), Unity, dan penyimpanan lokal.
 class CharacterStateService {
@@ -45,8 +47,14 @@ class CharacterStateService {
       return selectedCharacterName.value;
     }
 
+    String? saved;
+    if (FirebaseService.currentUser != null) {
+      final profile = await FirebaseService.getPlayerData();
+      saved = profile?['selectedCharacter'] as String?;
+    }
+
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_prefCharacterNameKey) ??
+    saved ??= prefs.getString(_prefCharacterNameKey) ??
         prefs.getString(_prefUnityCharacterKey) ??
         prefs.getString(_prefCharacterAssetKey) ??
         prefs.getString(_prefFlameSpriteKey) ??
@@ -61,6 +69,7 @@ class CharacterStateService {
   /// Menyimpan karakter terpilih ("Milo" atau "Timo") ke SharedPreferences.
   static Future<void> setCharacter(String name) async {
     final normalized = normalizeName(name);
+    await FirebaseService.selectCharacter(normalized.toLowerCase());
     selectedCharacterName.value = normalized;
     _loaded = true;
 

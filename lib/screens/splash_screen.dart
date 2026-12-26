@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/firebase_service.dart';
 import '../utils/fullscreen_helper.dart';
-import 'login_screen.dart';
+import 'register_screen.dart';
 import 'title_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -61,7 +61,7 @@ class _SplashScreenState extends State<SplashScreen>
         context,
         MaterialPageRoute(
           builder: (context) =>
-              isLoggedIn ? const TitleScreen() : const LoginScreen(),
+              isLoggedIn ? const TitleScreen() : const RegisterScreen(),
         ),
       );
     });

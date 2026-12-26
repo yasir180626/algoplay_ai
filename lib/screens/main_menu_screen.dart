@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -5,14 +7,16 @@ import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:flutter/material.dart';
 
 import '../services/character_state.dart';
+import '../services/firebase_service.dart';
+import '../services/lobby_bgm_service.dart';
 import '../utils/fullscreen_helper.dart';
 import 'character/character_screen.dart';
 import 'map_screen.dart';
 import 'achievement_screen.dart';
 import 'ai tutor/EmoAiScreen.dart';
 import 'profil/profile_screen.dart';
-import 'settings/game_settings_screen.dart';
 import 'ai tutor/emo_state.dart';
+import 'settings/game_settings_screen.dart';
 import 'unity_game_screen.dart';
 import '../widgets/animated_emo_character.dart';
 
@@ -25,14 +29,41 @@ class MainMenuScreen extends StatefulWidget {
 
 class _MainMenuScreenState extends State<MainMenuScreen> {
   final AudioPlayer _characterAudioPlayer = AudioPlayer();
+  StreamSubscription<Map<String, dynamic>?>? _profileSubscription;
+  Map<String, dynamic> _playerProfile = <String, dynamic>{};
 
   @override
   void initState() {
     super.initState();
     FullscreenHelper.enableFullscreen();
-    CharacterStateService.load();
-    loadSelectedCharacter();
+    unawaited(LobbyBgmService.instance.playIfEnabled());
+    unawaited(_loadSelectedCharacter());
     loadSelectedEmo();
+    _profileSubscription = FirebaseService.streamPlayerData().listen(
+      (profile) {
+        if (!mounted || profile == null) return;
+        setState(() => _playerProfile = profile);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('Gagal menerima profil lobby: $error\n$stackTrace');
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Data akun gagal dimuat.')),
+        );
+      },
+    );
+  }
+
+  Future<void> _loadSelectedCharacter() async {
+    try {
+      await loadSelectedCharacter();
+    } catch (error, stackTrace) {
+      debugPrint('Gagal memuat karakter pemain: $error\n$stackTrace');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Karakter pemain gagal dimuat.')),
+      );
+    }
   }
 
   Future<void> _playCharacterSound(String characterName) async {
@@ -51,6 +82,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   @override
   void dispose() {
     _characterAudioPlayer.dispose();
+    final profileSubscription = _profileSubscription;
+    if (profileSubscription != null) {
+      unawaited(profileSubscription.cancel());
+    }
     super.dispose();
   }
 
@@ -110,6 +145,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                       context,
                       width: playerInfoWidth,
                       isShort: isShort,
+                      profile: _playerProfile,
                     ),
                   ),
 
@@ -121,15 +157,17 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         _statusBox(
-                          icon: Icons.star_rounded,
-                          value: '120',
+                          icon: Icons.monetization_on_rounded,
+                          value:
+                              '${(_playerProfile['coins'] as num?)?.toInt() ?? 0}',
                           color: const Color(0xFFFFD43B),
                           isShort: isShort,
                         ),
                         SizedBox(width: isShort ? 4 : 8),
                         _statusBox(
                           icon: Icons.local_fire_department_rounded,
-                          value: '4',
+                          value:
+                              '${(_playerProfile['streak'] as num?)?.toInt() ?? 0}',
                           color: const Color(0xFFFF8A24),
                           isShort: isShort,
                         ),
@@ -259,8 +297,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     BuildContext context, {
     required double width,
     required bool isShort,
+    required Map<String, dynamic> profile,
   }) {
     final avatarSize = isShort ? 32.0 : 40.0;
+    final displayName = profile['displayName'] as String? ?? 'Player';
+    final level = (profile['level'] as num?)?.toInt() ?? 1;
+    final xp = (profile['xp'] as num?)?.toInt() ?? 0;
+    final progress = _levelProgress(level, xp);
 
     return Material(
       color: Colors.transparent,
@@ -316,7 +359,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Yasir',
+                      displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -326,7 +369,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                       ),
                     ),
                     Text(
-                      'Lv. 2 Coder',
+                      'Lv. $level · $xp XP',
                       style: TextStyle(
                         color: Colors.white70,
                         fontSize: isShort ? 8.5 : 9.5,
@@ -341,7 +384,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                         color: Colors.black.withOpacity(0.4),
                         child: FractionallySizedBox(
                           alignment: Alignment.centerLeft,
-                          widthFactor: 0.65,
+                          widthFactor: progress,
                           child: Container(
                             decoration: const BoxDecoration(
                               gradient: LinearGradient(
@@ -360,6 +403,30 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         ),
       ),
     );
+  }
+
+  double _levelProgress(int level, int xp) {
+    const thresholds = <int>[
+      0,
+      100,
+      250,
+      450,
+      700,
+      1000,
+      1400,
+      1900,
+      2500,
+      3200
+    ];
+    final currentIndex = (level - 1).clamp(0, thresholds.length - 1);
+    final currentThreshold = thresholds[currentIndex];
+    final nextThreshold = currentIndex + 1 < thresholds.length
+        ? thresholds[currentIndex + 1]
+        : currentThreshold;
+    if (nextThreshold == currentThreshold) return 1;
+    return ((xp - currentThreshold) / (nextThreshold - currentThreshold))
+        .clamp(0.0, 1.0)
+        .toDouble();
   }
 
   // ===========================================================
@@ -417,11 +484,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           color: Colors.white,
           size: isShort ? 16 : 18,
         ),
-      onPressed: () {
+        onPressed: () {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const MapScreen(),
+              builder: (_) => const GameSettingsScreen(),
             ),
           );
         },

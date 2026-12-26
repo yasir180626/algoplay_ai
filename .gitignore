@@ -32,8 +32,23 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+# Secrets, environment & signing keys
+.env
+*.env
+*.jks
+*.keystore
+key.properties
+android/key.properties
 gemini.env.json
 assets/gemini.env.json
+
+# Backup & temporary files
+*.bak
+*.bak2
+*.tmp
+android/_unityLibrary_backup/
+android/unityLibrary/build/
+android/unityLibrary/.cxx/
 
 # Symbolication related
 app.*.symbols

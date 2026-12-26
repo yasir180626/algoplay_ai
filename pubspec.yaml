@@ -25,7 +25,6 @@ dependencies:
   google_sign_in: ^6.2.1
   flutter_tts: ^4.2.5
   speech_to_text: ^7.5.0
-  flutter_unity_widget_2: 6000.1.0+1
 
 dev_dependencies:
   flutter_test:
@@ -49,6 +48,9 @@ flutter:
     - assets/backgrounds/word_map.png
     - assets/audio/sfx/character_male.mp3
     - assets/audio/sfx/character_female.mp3
+    - assets/audio/bgm/lobby_cyber.mp3
+    - assets/audio/bgm/forest_chill.mp3
+    - assets/audio/bgm/algo_quest.mp3
     - assets/characters/emo_robot.png
     - assets/characters/emo_cyber.png
     - assets/characters/emo_wizard.png

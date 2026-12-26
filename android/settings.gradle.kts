@@ -25,7 +25,7 @@ plugins {
 }
 
 include(":app")
-
+    
 // Otomatis aktif ketika folder android/unityLibrary hasil Export Unity 6 tersedia
 val unityLibraryDir = file("unityLibrary")
 if (unityLibraryDir.exists()) {
