@@ -62,7 +62,7 @@ flutter run
 
 ## Rilis APK & Dokumentasi Pengujian (23124RA7EO)
 
-- **Link APK Rilis (Debug/Release):** `[Tambahkan Link Google Drive / GitHub Releases di sini]`
+- **Link APK Rilis (Release v1.0.0):** [Unduh dari GitHub Releases](https://github.com/yasir180626/algoplay_ai/releases/latest)
 - **Perangkat Uji Fisik:** `23124RA7EO` (Android 15 / API 35)
 
 ### Galeri Screenshot (23124RA7EO)
