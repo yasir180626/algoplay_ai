@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../services/adventure_progress_service.dart';
+import '../services/character_state.dart';
 import '../utils/fullscreen_helper.dart';
-import 'word map/isometric_world_screen.dart';
+import 'unity_game_screen.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -19,6 +23,19 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     FullscreenHelper.enableFullscreen();
+    unawaited(_initializeAdventureProgress());
+  }
+
+  Future<void> _initializeAdventureProgress() async {
+    try {
+      await AdventureProgressService.init();
+    } catch (error, stackTrace) {
+      debugPrint('Gagal memuat progres petualangan: $error\n$stackTrace');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Progres level gagal dimuat.')),
+      );
+    }
   }
 
   @override
@@ -183,51 +200,45 @@ class _MapScreenState extends State<MapScreen> {
               ),
 
               // TITIK LEVEL DI SEPANJANG JALUR
-              _levelNode(
-                w: w,
-                h: h,
-                x: 0.12,
-                y: 0.69,
-                number: 1,
-                unlocked: true,
-                current: true,
-                onTap: () => _showLevel(context, 1),
-              ),
-              _levelNode(
-                w: w,
-                h: h,
-                x: 0.29,
-                y: 0.54,
-                number: 2,
-                unlocked: false,
-                onTap: null,
-              ),
-              _levelNode(
-                w: w,
-                h: h,
-                x: 0.46,
-                y: 0.63,
-                number: 3,
-                unlocked: false,
-                onTap: null,
-              ),
-              _levelNode(
-                w: w,
-                h: h,
-                x: 0.63,
-                y: 0.42,
-                number: 4,
-                unlocked: false,
-                onTap: null,
-              ),
-              _levelNode(
-                w: w,
-                h: h,
-                x: 0.79,
-                y: 0.47,
-                number: 5,
-                unlocked: false,
-                onTap: null,
+              Positioned.fill(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: AdventureProgressService.unlockedLevel,
+                  builder: (context, unlockedLevel, _) {
+                    return ValueListenableBuilder<Map<int, int>>(
+                      valueListenable: AdventureProgressService.levelStars,
+                      builder: (context, levelStars, _) {
+                        const positions = [
+                          (x: 0.12, y: 0.69),
+                          (x: 0.29, y: 0.54),
+                          (x: 0.46, y: 0.63),
+                          (x: 0.63, y: 0.42),
+                          (x: 0.79, y: 0.47),
+                        ];
+                        return Stack(
+                          children: List<Widget>.generate(
+                            positions.length,
+                            (index) {
+                              final level = index + 1;
+                              return _levelNode(
+                                w: w,
+                                h: h,
+                                x: positions[index].x,
+                                y: positions[index].y,
+                                number: level,
+                                unlocked: level <= unlockedLevel,
+                                current: level == unlockedLevel,
+                                stars: levelStars[level] ?? 0,
+                                onTap: level <= unlockedLevel
+                                    ? () => _showLevel(context, level)
+                                    : null,
+                              );
+                            },
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
               ),
 
               // PANEL MISI
@@ -389,6 +400,7 @@ class _MapScreenState extends State<MapScreen> {
     required double y,
     required int number,
     required bool unlocked,
+    required int stars,
     bool current = false,
     VoidCallback? onTap,
   }) {
@@ -413,8 +425,8 @@ class _MapScreenState extends State<MapScreen> {
                   color: current
                       ? Colors.white
                       : unlocked
-                      ? const Color(0xFFFFF0A0)
-                      : Colors.white38,
+                          ? const Color(0xFFFFF0A0)
+                          : Colors.white38,
                   width: current ? 4 : 2,
                 ),
                 boxShadow: [
@@ -448,6 +460,20 @@ class _MapScreenState extends State<MapScreen> {
                 ),
               ),
             ),
+            if (stars > 0)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var index = 0; index < 3; index++)
+                    Icon(
+                      Icons.star_rounded,
+                      size: 12,
+                      color: index < stars
+                          ? const Color(0xFFFFD54F)
+                          : Colors.white38,
+                    ),
+                ],
+              ),
           ],
         ),
       ),
@@ -474,11 +500,32 @@ class _MapScreenState extends State<MapScreen> {
             child: const Text('BATAL', style: TextStyle(color: Colors.white54)),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
+              Navigator.pop(context);
+
+              late final String character;
+              try {
+                character = await CharacterStateService.load();
+              } catch (error, stackTrace) {
+                debugPrint('Gagal memuat karakter untuk petualangan: '
+                    '$error\n$stackTrace');
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Karakter gagal dimuat. Coba lagi.'),
+                  ),
+                );
+                return;
+              }
+
+              if (!context.mounted) return;
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const IsometricWorldScreen(),
+                  builder: (_) => UnityGameScreen(
+                    selectedCharacter: character,
+                    level: level,
+                  ),
                 ),
               );
             },
@@ -486,7 +533,7 @@ class _MapScreenState extends State<MapScreen> {
               backgroundColor: gold,
               foregroundColor: navy,
             ),
-            child: const Text('MULAI PETUALANGAN 2.5D'),
+            child: const Text('MULAI PETUALANGAN'),
           ),
         ],
       ),

@@ -1,8 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../services/firebase_service.dart';
 import '../widgets/social_auth_options.dart';
 import 'register_screen.dart';
-import 'title_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -12,12 +13,40 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final usernameController = TextEditingController();
+  final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
   bool obscurePassword = true;
+  bool isGoogleLoading = false;
+  bool isLoginLoading = false;
 
-  void _showProviderMessage(String provider) {
+  Future<void> _handleSocialAuth(String provider) async {
+    if (provider.toLowerCase().contains('google')) {
+      if (isGoogleLoading) return;
+
+      setState(() => isGoogleLoading = true);
+      try {
+        final userCredential = await FirebaseService.signInWithGoogle();
+        if (userCredential?.user != null && mounted) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        }
+      } on FirebaseAuthException catch (error) {
+        if (mounted) _showAuthError(error);
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Login Google gagal: $e')),
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() => isGoogleLoading = false);
+        }
+      }
+      return;
+    }
+
+    // Untuk provider lain (Facebook, Apple, Email) yang menyusul
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -27,24 +56,54 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _login() {
-    if (usernameController.text.trim().isEmpty ||
+  Future<void> _login() async {
+    if (emailController.text.trim().isEmpty ||
         passwordController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Username dan password harus diisi.')),
+        const SnackBar(content: Text('Email dan password harus diisi.')),
       );
       return;
     }
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const TitleScreen()),
+    setState(() => isLoginLoading = true);
+    try {
+      await FirebaseService.signInWithEmailPassword(
+        email: emailController.text,
+        password: passwordController.text,
+      );
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+    } on FirebaseAuthException catch (error) {
+      if (mounted) _showAuthError(error);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Login gagal: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => isLoginLoading = false);
+    }
+  }
+
+  void _showAuthError(FirebaseAuthException error) {
+    final message = switch (error.code) {
+      'invalid-credential' ||
+      'wrong-password' ||
+      'user-not-found' =>
+        'Email atau password salah.',
+      'invalid-email' => 'Format email tidak valid.',
+      'user-disabled' => 'Akun ini telah dinonaktifkan.',
+      'network-request-failed' => 'Koneksi internet bermasalah.',
+      _ => 'Autentikasi gagal: ${error.message ?? error.code}',
+    };
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
     );
   }
 
   @override
   void dispose() {
-    usernameController.dispose();
+    emailController.dispose();
     passwordController.dispose();
     super.dispose();
   }
@@ -125,14 +184,15 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 10),
                           TextField(
-                            controller: usernameController,
+                            controller: emailController,
+                            keyboardType: TextInputType.emailAddress,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 13,
                             ),
                             decoration: _inputDecoration(
-                              label: 'Nama pengguna',
-                              icon: Icons.person_outline,
+                              label: 'Email',
+                              icon: Icons.email_outlined,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -192,7 +252,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           SizedBox(
                             height: 40,
                             child: ElevatedButton(
-                              onPressed: _login,
+                              onPressed: isLoginLoading ? null : _login,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.cyanAccent,
                                 foregroundColor: const Color(0xFF071426),
@@ -204,13 +264,37 @@ class _LoginScreenState extends State<LoginScreen> {
                                   fontSize: 14,
                                 ),
                               ),
-                              child: const Text('MASUK'),
+                              child: isLoginLoading
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Color(0xFF071426),
+                                      ),
+                                    )
+                                  : const Text('MASUK'),
                             ),
                           ),
                           const SizedBox(height: 8),
-                          SocialAuthOptions(
-                            onProviderSelected: _showProviderMessage,
-                          ),
+                          if (isGoogleLoading)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8),
+                              child: Center(
+                                child: SizedBox(
+                                  height: 24,
+                                  width: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: Colors.cyanAccent,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            SocialAuthOptions(
+                              onProviderSelected: _handleSocialAuth,
+                            ),
                           const SizedBox(height: 4),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -224,7 +308,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               GestureDetector(
                                 onTap: () {
-                                  Navigator.push(
+                                  Navigator.pushReplacement(
                                     context,
                                     MaterialPageRoute(
                                       builder: (_) => const RegisterScreen(),

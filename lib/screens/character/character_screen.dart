@@ -33,23 +33,31 @@ Future<void> saveSelectedCharacter(String imagePath) async {
   await prefs.setString(_characterKey, resolved);
 }
 
-/// Model data karakter RPG untuk 6 slot
+/// Model data karakter RPG
 class _CharacterData {
   final String id;
   final String name;
   final String title;
+  final String elementTag;
   final String assetPath;
   final String audioSfx;
+  final IconData roleIcon;
+  final Color accentColor;
+  final List<Color> avatarGradient;
   final String description;
   final bool isLocked;
-  final List<Map<String, dynamic>> skills;
+  final List<Map<String, String>> skills;
 
   const _CharacterData({
     required this.id,
     required this.name,
     required this.title,
+    required this.elementTag,
     required this.assetPath,
     required this.audioSfx,
+    required this.roleIcon,
+    required this.accentColor,
+    required this.avatarGradient,
     required this.description,
     this.isLocked = false,
     required this.skills,
@@ -65,9 +73,7 @@ class CharacterScreen extends StatefulWidget {
 
 class _CharacterScreenState extends State<CharacterScreen>
     with TickerProviderStateMixin {
-  // Animasi Bergerak Wajib
   late final AnimationController _idleFloatController;
-  late final AnimationController _portalRotateController;
   late final AnimationController _particleController;
   late final AnimationController _bannerSwingController;
   late final AnimationController _pulseGlowController;
@@ -77,17 +83,21 @@ class _CharacterScreenState extends State<CharacterScreen>
   final Random _rng = Random();
 
   int _currentIndex = 0;
+  bool _isSwitchingCharacter = false;
 
-  // Karakter yang tersedia untuk dipilih.
   final List<_CharacterData> _characters = [
     const _CharacterData(
       id: 'rookie_coder',
       name: 'Timo',
       title: 'Rookie Coder',
+      elementTag: 'LOGIC',
       assetPath: 'assets/characters/timo.glb',
       audioSfx: 'audio/sfx/character_male.mp3',
+      roleIcon: Icons.terminal_rounded,
+      accentColor: Color(0xFF00E5FF),
+      avatarGradient: [Color(0xFF0288D1), Color(0xFF00E5FF)],
       description:
-          'Programmer muda dengan hoodie biru bersemangat tinggi memecahkan teka-teki logika.',
+          'Programmer muda bersemangat tinggi memecahkan teka-teki logika.',
       isLocked: false,
       skills: [
         {'type': 'xp', 'label': '+5% XP Gain'},
@@ -98,9 +108,13 @@ class _CharacterScreenState extends State<CharacterScreen>
     const _CharacterData(
       id: 'cyber_milo',
       name: 'Milo',
-      title: 'Logic Specialist',
+      title: 'Logic Expert',
+      elementTag: 'SYNTAX',
       assetPath: 'assets/characters/milo.glb',
       audioSfx: 'audio/sfx/character_female.mp3',
+      roleIcon: Icons.auto_awesome_rounded,
+      accentColor: Color(0xFFFFB74D),
+      avatarGradient: [Color(0xFF7B1FA2), Color(0xFFFF8F00)],
       description: 'Pakar penelusuran bug dan optimasi algoritma rekursif.',
       isLocked: false,
       skills: [
@@ -121,31 +135,21 @@ class _CharacterScreenState extends State<CharacterScreen>
   }
 
   void _initAnimations() {
-    // 1. Idle Floating Animation (naik-turun halus terus-menerus)
     _idleFloatController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
     )..repeat(reverse: true);
 
-    // 2. Rotating Magic Portal (berputar halus tanpa henti)
-    _portalRotateController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 14),
-    )..repeat();
-
-    // 3. Denyut Cahaya Portal (Pulse Glow)
     _pulseGlowController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1800),
     )..repeat(reverse: true);
 
-    // 4. Swinging Banners (berayun seolah tertiup angin)
     _bannerSwingController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 3200),
     )..repeat(reverse: true);
 
-    // 5. Partikel Melayang Bergerak
     _particleController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 1),
@@ -166,9 +170,8 @@ class _CharacterScreenState extends State<CharacterScreen>
         y: _rng.nextDouble(),
         speedY: 0.0015 + _rng.nextDouble() * 0.0035,
         radius: 1.5 + _rng.nextDouble() * 2.8,
-        color: _rng.nextBool()
-            ? const Color(0xFF00E5FF) // Cyan
-            : const Color(0xFFFFD54F), // Gold
+        color:
+            _rng.nextBool() ? const Color(0xFF00E5FF) : const Color(0xFFFFD54F),
         opacity: 0.25 + _rng.nextDouble() * 0.65,
         swingOffset: _rng.nextDouble() * 2 * pi,
       ));
@@ -191,18 +194,26 @@ class _CharacterScreenState extends State<CharacterScreen>
     }
   }
 
-  void _changeCharacter(int step) {
-    setState(() {
-      _currentIndex = (_currentIndex + step) % _characters.length;
-      if (_currentIndex < 0) _currentIndex += _characters.length;
-    });
-    _playSound();
+  Future<void> _changeCharacter(int step) async {
+    var nextIndex = (_currentIndex + step) % _characters.length;
+    if (nextIndex < 0) nextIndex += _characters.length;
+    await _switchCharacter(nextIndex);
   }
 
-  void _selectSlot(int index) {
-    if (index == _currentIndex) return;
+  Future<void> _selectSlot(int index) async {
+    await _switchCharacter(index);
+  }
+
+  Future<void> _switchCharacter(int index) async {
+    if (_isSwitchingCharacter || index == _currentIndex) return;
+    setState(() {
+      _isSwitchingCharacter = true;
+    });
+    await Future.delayed(const Duration(milliseconds: 150));
+    if (!mounted) return;
     setState(() {
       _currentIndex = index;
+      _isSwitchingCharacter = false;
     });
     _playSound();
   }
@@ -214,7 +225,7 @@ class _CharacterScreenState extends State<CharacterScreen>
       _audioPlayer.stop();
       _audioPlayer.play(
         AssetSource(char.audioSfx),
-        volume: 0.7,
+        volume: 0.75,
       );
     } catch (_) {}
   }
@@ -239,7 +250,6 @@ class _CharacterScreenState extends State<CharacterScreen>
   @override
   void dispose() {
     _idleFloatController.dispose();
-    _portalRotateController.dispose();
     _pulseGlowController.dispose();
     _bannerSwingController.dispose();
     _particleController.dispose();
@@ -259,7 +269,7 @@ class _CharacterScreenState extends State<CharacterScreen>
           // 1. LATAR BELAKANG FANTASI KERAJAAN
           _buildFantasyBackground(),
 
-          // 2. PARTIKEL SIHIR MELAYANG (Interactive Magic Particles)
+          // 2. PARTIKEL SIHIR MELAYANG
           AnimatedBuilder(
             animation: _particleController,
             builder: (context, _) => CustomPaint(
@@ -271,40 +281,63 @@ class _CharacterScreenState extends State<CharacterScreen>
           _buildSwingingBanner(isLeft: true),
           _buildSwingingBanner(isLeft: false),
 
-          // 4. KONTEN UTAMA: HEADER, PANGGUNG KARAKTER, STATUS PANEL, SLOT BAR
+          // 4. KONTEN UTAMA RAPI & PROPORSIONAL
           SafeArea(
-            child: Column(
-              children: [
-                const SizedBox(height: 12),
-                // HEADER ATAS: "PILIH KARAKTER"
-                _buildHeader(),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final screenW = constraints.maxWidth;
+                final screenH = constraints.maxHeight;
+                final isCompact = screenH < 400;
 
-                // BAGIAN TENGAH (PANGGUNG KARAKTER & PANEL STATUS)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        // Ruang penyeimbang kiri (agar panggung tetap di tengah)
-                        const SizedBox(width: 48),
-
-                        // PANGGUNG KARAKTER UTAMA (TENGAH)
-                        Expanded(
-                          child: _buildCharacterStage(current),
-                        ),
-
-                        // PANEL STATUS KANAN ("Skill Awal")
-                        _buildSkillPanel(current),
-                      ],
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    // HEADER ATAS ("PILIH KARAKTER")
+                    Positioned(
+                      top: isCompact ? 6 : 10,
+                      left: 0,
+                      right: 0,
+                      child: _buildHeader(isCompact),
                     ),
-                  ),
-                ),
 
-                // BAR SLOT KARAKTER BAWAH (6 KOTAK + TOMBOL HOME)
-                _buildBottomSlotBar(),
-                const SizedBox(height: 10),
-              ],
+                    // PANGGUNG KARAKTER UTAMA (TEPAT DI TENGAH LINGKARAN BATU)
+                    Positioned(
+                      left: screenW * 0.17,
+                      right: screenW * 0.25,
+                      top: isCompact ? 60 : 72,
+                      bottom: isCompact ? 80 : 94,
+                      child: _buildCharacterStage(current, isCompact),
+                    ),
+
+                    // PANEL STATUS KANAN ("Skill Awal")
+                    Positioned(
+                      right: 20,
+                      top: isCompact ? 76 : 84,
+                      bottom: isCompact ? 68 : 84,
+                      child: Center(
+                        child: _buildSkillPanel(current, isCompact),
+                      ),
+                    ),
+
+                    // TOMBOL HOME MODERN DI POJOK KIRI BAWAH
+                    Positioned(
+                      left: 20,
+                      bottom: isCompact ? 10 : 14,
+                      child: _buildHomeButton(),
+                    ),
+
+                    // DOCK PILIHAN KARAKTER MODERN DI TENGAH BAWAH
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: isCompact ? 8 : 12,
+                      child: Center(
+                        child: _buildBottomSlotDock(isCompact),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -319,7 +352,6 @@ class _CharacterScreenState extends State<CharacterScreen>
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Aset gambar pemandangan utama dengan fallback painter
         Image.asset(
           'assets/backgrounds/05_main_menu.png',
           fit: BoxFit.cover,
@@ -330,37 +362,31 @@ class _CharacterScreenState extends State<CharacterScreen>
                 CustomPaint(painter: _FantasyLandscapePainter()),
           ),
         ),
-
-        // Efek kabut & gradasi atmosferik langit kerajaan
         Container(
           decoration: BoxDecoration(
             gradient: RadialGradient(
               center: Alignment.center,
-              radius: 1.1,
+              radius: 1.15,
               colors: [
                 Colors.transparent,
-                const Color(0xFF041226).withOpacity(0.35),
-                const Color(0xFF020914).withOpacity(0.75),
+                const Color(0xFF041226).withValues(alpha: 0.32),
+                const Color(0xFF020914).withValues(alpha: 0.72),
               ],
             ),
           ),
         ),
-
-        // Pilar batu berlumut di sisi kiri
         Positioned(
           left: 0,
           top: 0,
           bottom: 70,
-          width: 90,
+          width: 85,
           child: CustomPaint(painter: _MossyPillarPainter()),
         ),
-
-        // Balustrade / pagar batu balkon kerajaan di bagian bawah
         Positioned(
           left: 0,
           right: 0,
           bottom: 55,
-          height: 60,
+          height: 55,
           child: CustomPaint(painter: _StoneBalustradePainter()),
         ),
       ],
@@ -378,9 +404,8 @@ class _CharacterScreenState extends State<CharacterScreen>
       child: AnimatedBuilder(
         animation: _bannerSwingController,
         builder: (context, child) {
-          // Gerakan pendulum berayun ditiup angin lembut (-0.035 s/d 0.035 radian)
           final angle = sin(_bannerSwingController.value * pi) *
-              0.038 *
+              0.035 *
               (isLeft ? 1 : -1);
           return Transform(
             alignment: isLeft ? Alignment.topLeft : Alignment.topRight,
@@ -389,8 +414,8 @@ class _CharacterScreenState extends State<CharacterScreen>
           );
         },
         child: SizedBox(
-          width: 68,
-          height: 220,
+          width: 64,
+          height: 205,
           child: CustomPaint(
             painter: _RoyalBannerPainter(isLeft: isLeft),
           ),
@@ -402,37 +427,35 @@ class _CharacterScreenState extends State<CharacterScreen>
   // ==========================================
   // 3. HEADER ATAS: "PILIH KARAKTER"
   // ==========================================
-  Widget _buildHeader() {
+  Widget _buildHeader(bool isCompact) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Judul Besar dengan Efek Glow
         Text(
           'PILIH KARAKTER',
           style: TextStyle(
-            fontSize: 26,
+            fontSize: isCompact ? 22 : 25,
             fontWeight: FontWeight.w900,
             letterSpacing: 2.2,
             color: Colors.white,
             shadows: [
               Shadow(
-                color: const Color(0xFF00E5FF).withOpacity(0.9),
+                color: const Color(0xFF00E5FF).withValues(alpha: 0.9),
                 blurRadius: 18,
               ),
               Shadow(
-                color: const Color(0xFF00B0FF).withOpacity(0.6),
-                blurRadius: 28,
+                color: const Color(0xFF00B0FF).withValues(alpha: 0.55),
+                blurRadius: 26,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 3),
-        // Subjudul
+        const SizedBox(height: 2),
         Text(
           'Pilih karakter favoritmu untuk memulai petualangan',
           style: TextStyle(
-            fontSize: 12.5,
-            color: Colors.white.withOpacity(0.85),
+            fontSize: isCompact ? 11.5 : 12.5,
+            color: Colors.white.withValues(alpha: 0.88),
             letterSpacing: 0.3,
             shadows: const [
               Shadow(
@@ -443,10 +466,9 @@ class _CharacterScreenState extends State<CharacterScreen>
             ],
           ),
         ),
-        const SizedBox(height: 6),
-        // Garis ornamen tipis bermahkota permata
+        const SizedBox(height: 5),
         SizedBox(
-          width: 320,
+          width: 300,
           height: 10,
           child: CustomPaint(painter: _OrnamentalDividerPainter()),
         ),
@@ -455,62 +477,48 @@ class _CharacterScreenState extends State<CharacterScreen>
   }
 
   // ==========================================
-  // 4. PANGGUNG KARAKTER UTAMA (TENGAH)
+  // 4. PANGGUNG KARAKTER UTAMA (KEPALA UTUH & PAS DI PODIUM)
   // ==========================================
-  Widget _buildCharacterStage(_CharacterData current) {
+  Widget _buildCharacterStage(_CharacterData current, bool isCompact) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final availableHeight = constraints.maxHeight;
-        final charSize = (availableHeight * 0.70).clamp(150.0, 260.0);
+        final stageH = constraints.maxHeight;
+        final stageW = constraints.maxWidth;
+
+        // Batasi ukuran minimum sesuai ruang yang tersedia agar layar pendek
+        // tidak memaksa ModelViewer keluar dari panggung.
+        final viewerMaxHeight = min(360.0, stageH);
+        final viewerMinHeight = min(220.0, viewerMaxHeight);
+        final viewerHeight =
+            (stageH * 0.95).clamp(viewerMinHeight, viewerMaxHeight).toDouble();
+        final viewerMaxWidth = stageW * 0.76;
+        final viewerMinWidth = min(210.0, viewerMaxWidth);
+        final viewerWidth = (viewerHeight * 0.95)
+            .clamp(viewerMinWidth, viewerMaxWidth)
+            .toDouble();
 
         return Stack(
           alignment: Alignment.center,
           clipBehavior: Clip.none,
           children: [
-            // A. LINGKARAN PORTAL SIHIR BERPUTAR & BERDENYUT DI BAWAH & BELAKANG
+            // A. HALO CAHAYA DI BELAKANG KARAKTER
             Positioned(
-              bottom: 22,
-              child: AnimatedBuilder(
-                animation: Listenable.merge([
-                  _portalRotateController,
-                  _pulseGlowController,
-                ]),
-                builder: (context, _) {
-                  final rotation = _portalRotateController.value * 2 * pi;
-                  final pulse = 0.88 + _pulseGlowController.value * 0.24;
-                  return Transform.scale(
-                    scale: pulse,
-                    child: SizedBox(
-                      width: 250,
-                      height: 110,
-                      child: CustomPaint(
-                        painter:
-                            _MagicPortalFloorPainter(rotationAngle: rotation),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            // Halo Aura Melingkar di Belakang Karakter
-            Positioned(
-              top: availableHeight * 0.08,
+              bottom: isCompact ? 60 : 74,
               child: AnimatedBuilder(
                 animation: _pulseGlowController,
                 builder: (context, _) {
-                  final auraScale = 0.95 + _pulseGlowController.value * 0.12;
+                  final auraScale = 0.96 + _pulseGlowController.value * 0.08;
                   return Transform.scale(
                     scale: auraScale,
                     child: Container(
-                      width: charSize * 1.05,
-                      height: charSize * 1.05,
+                      width: viewerHeight * 0.82,
+                      height: viewerHeight * 0.82,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            const Color(0xFF00E5FF).withOpacity(0.35),
-                            const Color(0xFF0091EA).withOpacity(0.12),
+                            current.accentColor.withValues(alpha: 0.28),
+                            const Color(0xFF0091EA).withValues(alpha: 0.08),
                             Colors.transparent,
                           ],
                         ),
@@ -521,65 +529,64 @@ class _CharacterScreenState extends State<CharacterScreen>
               ),
             ),
 
-            // B. KARAKTER UTAMA DENGAN IDLE FLOATING ANIMATION
+            // B. MODEL KARAKTER 3D
             Positioned(
-              top: availableHeight * 0.06,
+              bottom: isCompact ? 48 : 58,
               child: AnimatedBuilder(
                 animation: _idleFloatController,
                 builder: (context, child) {
-                  // Floating breathing effect (naik-turun 7 piksel)
-                  final dy = sin(_idleFloatController.value * pi) * 7.0;
+                  final dy = sin(_idleFloatController.value * pi) * 2.0;
                   return Transform.translate(
                     offset: Offset(0, -dy),
                     child: child,
                   );
                 },
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 320),
+                  duration: const Duration(milliseconds: 300),
                   transitionBuilder: (child, animation) {
                     return FadeTransition(
                       opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(0.08, 0),
-                          end: Offset.zero,
-                        ).animate(animation),
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: 0.95, end: 1.0)
+                            .animate(animation),
                         child: child,
                       ),
                     );
                   },
                   child: SizedBox(
                     key: ValueKey(current.id),
-                    height: charSize,
-                    width: charSize * 0.85,
+                    height: viewerHeight,
+                    width: viewerWidth,
                     child: _buildCharacterVisual(current),
                   ),
                 ),
               ),
             ),
 
-            // C. TOMBOL NAVIGASI PANAH KIRI (<)
+            // D. TOMBOL PANAH KIRI (<) MENGAPIT PANGGUNG
             Positioned(
-              left: 10,
-              child: _buildArrowButton(
+              left: (stageW * 0.05).clamp(4.0, 32.0),
+              child: _buildModernArrowButton(
                 icon: Icons.chevron_left_rounded,
+                accentColor: current.accentColor,
                 onTap: () => _changeCharacter(-1),
               ),
             ),
 
-            // D. TOMBOL NAVIGASI PANAH KANAN (>)
+            // E. TOMBOL PANAH KANAN (>) MENGAPIT PANGGUNG
             Positioned(
-              right: 10,
-              child: _buildArrowButton(
+              right: (stageW * 0.05).clamp(4.0, 32.0),
+              child: _buildModernArrowButton(
                 icon: Icons.chevron_right_rounded,
+                accentColor: current.accentColor,
                 onTap: () => _changeCharacter(1),
               ),
             ),
 
-            // E. PAPAN NAMA (NAMEPLATE) DI BAWAH KAKI KARAKTER
+            // F. PAPAN NAMA KARAKTER MODERN DI BAWAH PODIUM
             Positioned(
               bottom: 4,
-              child: _buildNameplate(current),
+              child: _buildModernNameplate(current),
             ),
           ],
         );
@@ -588,94 +595,146 @@ class _CharacterScreenState extends State<CharacterScreen>
   }
 
   Widget _buildCharacterVisual(_CharacterData current) {
+    if (_isSwitchingCharacter) {
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF00E5FF)),
+      );
+    }
+
     final selectedCharacter = current.name.toLowerCase();
-    return ModelViewer(
-      key: ValueKey(selectedCharacter),
-      src: 'assets/characters/$selectedCharacter.glb',
-      alt: 'Karakter 3D ${current.name}',
-      autoRotate: false,
-      cameraControls: true,
-      backgroundColor: Colors.transparent,
+    return Listener(
+      onPointerDown: (_) => _playSound(),
+      child: ModelViewer(
+        key: ValueKey('stage_$selectedCharacter'),
+        src: 'assets/characters/$selectedCharacter.glb',
+        alt: 'Karakter 3D ${current.name}',
+        backgroundColor: Colors.transparent,
+        autoPlay: true,
+        autoRotate: false,
+        cameraControls: true,
+        disableZoom: true,
+        disablePan: true,
+        interactionPrompt: InteractionPrompt.none,
+        cameraTarget: '0m 0.95m 0m',
+        cameraOrbit: '0deg 84deg 3.85m',
+        minCameraOrbit: 'auto 84deg 3.85m',
+        maxCameraOrbit: 'auto 84deg 3.85m',
+      ),
     );
   }
 
-  Widget _buildArrowButton({
+  Widget _buildModernArrowButton({
     required IconData icon,
+    required Color accentColor,
     required VoidCallback onTap,
   }) {
-    return _PressableScale(
-      onTap: onTap,
-      child: Container(
-        width: 44,
-        height: 48,
-        decoration: BoxDecoration(
-          color: const Color(0xFF0C223E).withOpacity(0.92),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: const Color(0xFF00E5FF),
-            width: 2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF00E5FF).withOpacity(0.45),
-              blurRadius: 12,
-              spreadRadius: 1,
-            ),
-          ],
-        ),
-        child: Icon(
-          icon,
-          color: Colors.white,
-          size: 32,
+    return Material(
+      color: const Color(0xE60B1D35),
+      shape: CircleBorder(
+        side: BorderSide(color: accentColor.withValues(alpha: 0.8), width: 1.5),
+      ),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(icon, color: accentColor, size: 28),
         ),
       ),
     );
   }
 
-  Widget _buildNameplate(_CharacterData current) {
+  Widget _buildModernNameplate(_CharacterData current) {
     return Container(
-      width: 230,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF0A1C33).withOpacity(0.95),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(14),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xF0102847),
+            Color(0xF5071528),
+          ],
+        ),
         border: Border.all(
-          color: const Color(0xFFFFD54F),
-          width: 2,
+          color: const Color(0xFFFFD54F).withValues(alpha: 0.9),
+          width: 1.6,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFFFD54F).withOpacity(0.35),
-            blurRadius: 10,
+            color: const Color(0xFFFFD54F).withValues(alpha: 0.28),
+            blurRadius: 12,
           ),
           BoxShadow(
-            color: Colors.black.withOpacity(0.6),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
+            color: Colors.black.withValues(alpha: 0.65),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Column(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            current.name,
-            style: const TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-              letterSpacing: 0.5,
+          Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(colors: current.avatarGradient),
             ),
+            child: Icon(current.roleIcon, color: Colors.white, size: 14),
           ),
-          const SizedBox(height: 1),
-          Text(
-            current.title,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF64D2FF),
-              letterSpacing: 0.3,
-            ),
+          const SizedBox(width: 10),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    current.name,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 1.5),
+                    decoration: BoxDecoration(
+                      color: current.accentColor.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: current.accentColor.withValues(alpha: 0.6),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Text(
+                      current.elementTag,
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w900,
+                        color: current.accentColor,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                current.title,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF7CE0FF),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -685,84 +744,92 @@ class _CharacterScreenState extends State<CharacterScreen>
   // ==========================================
   // 5. PANEL STATUS KANAN ("Skill Awal")
   // ==========================================
-  Widget _buildSkillPanel(_CharacterData current) {
+  Widget _buildSkillPanel(_CharacterData current, bool isCompact) {
     return Container(
-      width: 220,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      width: 224,
+      padding:
+          EdgeInsets.fromLTRB(12, isCompact ? 8 : 12, 12, isCompact ? 8 : 14),
       decoration: BoxDecoration(
-        color: const Color(0xE60A1D36),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xEB0E2647),
+            Color(0xF2071529),
+          ],
+        ),
         border: Border.all(
-          color: const Color(0xFFD4AF37), // Emas
-          width: 2,
+          color: const Color(0xFFFFD54F).withValues(alpha: 0.85),
+          width: 1.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF00E5FF).withOpacity(0.18),
-            blurRadius: 20,
-            spreadRadius: 2,
+            color: const Color(0xFF00E5FF).withValues(alpha: 0.20),
+            blurRadius: 22,
+            spreadRadius: 1,
           ),
           BoxShadow(
-            color: Colors.black.withOpacity(0.7),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
+            color: Colors.black.withValues(alpha: 0.7),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Ornamen Permata Biru di Bagian Atas Panel
           SizedBox(
-            height: 28,
+            height: isCompact ? 20 : 24,
             child: Center(
               child: CustomPaint(
-                size: const Size(36, 26),
+                size: const Size(34, 24),
                 painter: _CrystalEmblemPainter(),
               ),
             ),
           ),
-
-          // Header Judul: "Skill Awal"
-          const Text(
+          Text(
             'Skill Awal',
             style: TextStyle(
-              fontSize: 16,
+              fontSize: isCompact ? 14 : 15.5,
               fontWeight: FontWeight.w900,
               color: Colors.white,
               letterSpacing: 0.8,
             ),
           ),
           const SizedBox(height: 5),
-
-          // Garis Ornamen Emas Tipis
           Container(
             height: 1.5,
-            width: 140,
+            width: 145,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
                   Colors.transparent,
-                  const Color(0xFFFFD54F).withOpacity(0.85),
+                  const Color(0xFFFFD54F).withValues(alpha: 0.9),
                   Colors.transparent,
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
-
-          // DAFTAR ATRIBUT SKILL AWAL
-          for (final skill in current.skills) ...[
-            _buildSkillItem(
-              type: skill['type'] as String,
-              label: skill['label'] as String,
+          SizedBox(height: isCompact ? 5 : 11),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final skill in current.skills) ...[
+                    _buildSkillItem(
+                      type: skill['type'] as String,
+                      label: skill['label'] as String,
+                    ),
+                    SizedBox(height: isCompact ? 5 : 8),
+                  ],
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-          ],
-          const SizedBox(height: 8),
-
-          // TOMBOL AKSI UTAMA "Pilih" (Emas Gradasi)
-          _buildSelectActionButton(current),
+          ),
+          SizedBox(height: isCompact ? 6 : 10),
+          _buildSelectActionButton(current, isCompact),
         ],
       ),
     );
@@ -780,70 +847,83 @@ class _CharacterScreenState extends State<CharacterScreen>
       iconData = Icons.all_inbox_rounded;
     }
 
-    return Row(
-      children: [
-        // Ikon Bulat Biru Neon
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: const Color(0xFF041830),
-            border: Border.all(
-              color: const Color(0xFF00E5FF),
-              width: 1.8,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF00E5FF).withOpacity(0.4),
-                blurRadius: 8,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: const Color(0xFF00E5FF).withValues(alpha: 0.22),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF0B325E), Color(0xFF04162B)],
               ),
-            ],
-          ),
-          child: Center(
-            child: badgeText.isNotEmpty
-                ? Text(
-                    badgeText,
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF00E5FF),
+              border: Border.all(
+                color: const Color(0xFF00E5FF),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF00E5FF).withValues(alpha: 0.35),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
+            child: Center(
+              child: badgeText.isNotEmpty
+                  ? Text(
+                      badgeText,
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF00E5FF),
+                      ),
+                    )
+                  : Icon(
+                      iconData,
+                      color: const Color(0xFF00E5FF),
+                      size: 14,
                     ),
-                  )
-                : Icon(
-                    iconData,
-                    color: const Color(0xFF00E5FF),
-                    size: 16,
-                  ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        // Label Atribut
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-              letterSpacing: 0.2,
             ),
           ),
-        ),
-      ],
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildSelectActionButton(_CharacterData current) {
+  Widget _buildSelectActionButton(_CharacterData current, bool isCompact) {
     final isLocked = current.isLocked;
 
     return _PressableScale(
       onTap: _confirmSelection,
       child: Container(
         width: double.infinity,
-        height: 38,
+        height: isCompact ? 36 : 40,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
           gradient: isLocked
               ? const LinearGradient(
                   colors: [Color(0xFF455A64), Color(0xFF263238)],
@@ -852,176 +932,252 @@ class _CharacterScreenState extends State<CharacterScreen>
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0xFFFFE082),
-                    Color(0xFFFFB300),
-                    Color(0xFFFFA000),
+                    Color(0xFFFFECB3),
+                    Color(0xFFFFCA28),
+                    Color(0xFFFF8F00),
                   ],
                 ),
           border: Border.all(
-            color: isLocked ? Colors.white30 : const Color(0xFFFFD54F),
-            width: 1.5,
+            color: isLocked ? Colors.white30 : const Color(0xFFFFF8E1),
+            width: 1.4,
           ),
           boxShadow: [
             if (!isLocked)
               BoxShadow(
-                color: const Color(0xFFFFB300).withOpacity(0.45),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
+                color: const Color(0xFFFFA000).withValues(alpha: 0.55),
+                blurRadius: 14,
+                offset: const Offset(0, 3),
               ),
           ],
         ),
-        child: Center(
-          child: Text(
-            isLocked ? 'Terkunci ðŸ”’' : 'Gunakan Karakter',
-            style: TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w900,
-              color: isLocked ? Colors.white60 : const Color(0xFF1B1202),
-              letterSpacing: 0.8,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              isLocked ? Icons.lock_rounded : Icons.check_circle_rounded,
+              size: 17,
+              color: isLocked ? Colors.white60 : const Color(0xFF261600),
             ),
-          ),
+            const SizedBox(width: 6),
+            Text(
+              isLocked ? 'Terkunci' : 'Gunakan Karakter',
+              style: TextStyle(
+                fontSize: isCompact ? 12 : 13.5,
+                fontWeight: FontWeight.w900,
+                color: isLocked ? Colors.white60 : const Color(0xFF261600),
+                letterSpacing: 0.4,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   // ==========================================
-  // 6. BAR PILIHAN KARAKTER BAWAH
+  // 6. DOCK PILIHAN KARAKTER MODERN (TENGAH BAWAH) & HOME
   // ==========================================
-  Widget _buildBottomSlotBar() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Tombol Rumah (Home) di Pojok Kiri Bawah
-          _buildHomeButton(),
-          const SizedBox(width: 14),
-
-          // Kartu pilihan karakter
-          Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                for (int i = 0; i < _characters.length; i++)
-                  _buildSlotItem(index: i),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildHomeButton() {
     return _PressableScale(
       onTap: () => Navigator.maybePop(context),
       child: Container(
-        width: 44,
+        width: 48,
         height: 48,
         decoration: BoxDecoration(
-          color: const Color(0xFF0C2442).withOpacity(0.92),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(14),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFF13335C),
+              Color(0xFF081A32),
+            ],
+          ),
           border: Border.all(
-            color: const Color(0xFF00E5FF),
+            color: const Color(0xFF00E5FF).withValues(alpha: 0.85),
             width: 1.8,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF00E5FF).withOpacity(0.35),
+              color: const Color(0xFF00E5FF).withValues(alpha: 0.35),
+              blurRadius: 12,
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.6),
               blurRadius: 8,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
         child: const Icon(
           Icons.home_rounded,
           color: Color(0xFF00E5FF),
-          size: 26,
+          size: 25,
         ),
       ),
     );
   }
 
-  Widget _buildSlotItem({required int index}) {
+  Widget _buildBottomSlotDock(bool isCompact) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xCC061326),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.16),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.6),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (int i = 0; i < _characters.length; i++) ...[
+            if (i > 0) const SizedBox(width: 10),
+            _buildModernCharacterCard(index: i, isCompact: isCompact),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModernCharacterCard({
+    required int index,
+    required bool isCompact,
+  }) {
     final isSelected = index == _currentIndex;
     final char = _characters[index];
 
     return _PressableScale(
       onTap: () => _selectSlot(index),
-      child: Container(
-        width: 76,
-        height: 60,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        width: isCompact ? 132 : 144,
+        height: isCompact ? 50 : 56,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected
-              ? const Color(0xFF0D253F).withOpacity(0.95)
-              : const Color(0xFF071426).withOpacity(0.85),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(13),
+          gradient: isSelected
+              ? const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF193C6B),
+                    Color(0xFF0C213E),
+                  ],
+                )
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    const Color(0xFF0B1E38).withValues(alpha: 0.9),
+                    const Color(0xFF061224).withValues(alpha: 0.9),
+                  ],
+                ),
           border: Border.all(
             color: isSelected
-                ? const Color(0xFFFFD700) // Emas Menyala
-                : const Color(0xFF1E3A5F), // Biru Gelap
-            width: isSelected ? 2.2 : 1.4,
+                ? const Color(0xFFFFD54F)
+                : Colors.white.withValues(alpha: 0.15),
+            width: isSelected ? 2.0 : 1.2,
           ),
           boxShadow: [
             if (isSelected)
               BoxShadow(
-                color: const Color(0xFFFFD700).withOpacity(0.5),
+                color: const Color(0xFFFFD54F).withValues(alpha: 0.42),
                 blurRadius: 14,
-                spreadRadius: 1.5,
+                spreadRadius: 0.5,
               ),
           ],
         ),
-        child: Stack(
-          alignment: Alignment.center,
+        child: Row(
           children: [
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.person_rounded,
+            // Avatar Lencana Modern dengan Ring Glow
+            Container(
+              width: isCompact ? 34 : 38,
+              height: isCompact ? 34 : 38,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: char.avatarGradient,
+                ),
+                border: Border.all(
                   color: isSelected
-                      ? const Color(0xFFFFD700)
-                      : const Color(0xFF00E5FF),
-                  size: 26,
+                      ? const Color(0xFFFFF59D)
+                      : Colors.white.withValues(alpha: 0.35),
+                  width: 1.5,
                 ),
-                Text(
-                  char.name,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
+                boxShadow: [
+                  BoxShadow(
+                    color: char.accentColor
+                        .withValues(alpha: isSelected ? 0.55 : 0.2),
+                    blurRadius: 8,
                   ),
-                ),
-              ],
+                ],
+              ),
+              child: Icon(
+                char.roleIcon,
+                color: Colors.white,
+                size: isCompact ? 18 : 20,
+              ),
             ),
+            const SizedBox(width: 9),
 
-            // Ornamen Sudut Emas untuk Slot yang Dipilih
-            if (isSelected)
-              Positioned(
-                top: 2,
-                left: 2,
-                child: Container(
-                  width: 5,
-                  height: 5,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFFD700),
-                    shape: BoxShape.circle,
+            // Nama & Role Karakter
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          char.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isSelected
+                                ? const Color(0xFFFFE082)
+                                : Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      if (isSelected) ...[
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.verified_rounded,
+                          color: Color(0xFFFFD54F),
+                          size: 13,
+                        ),
+                      ],
+                    ],
                   ),
-                ),
-              ),
-            if (isSelected)
-              Positioned(
-                bottom: 2,
-                right: 2,
-                child: Container(
-                  width: 5,
-                  height: 5,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFFD700),
-                    shape: BoxShape.circle,
+                  const SizedBox(height: 1),
+                  Text(
+                    char.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color:
+                          isSelected ? const Color(0xFF80D8FF) : Colors.white60,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
+                ],
               ),
+            ),
           ],
         ),
       ),
@@ -1056,8 +1212,8 @@ class _PressableScaleState extends State<_PressableScale> {
       onTapCancel: () => setState(() => _isPressed = false),
       onTap: widget.onTap,
       child: AnimatedScale(
-        scale: _isPressed ? 0.93 : 1.0,
-        duration: const Duration(milliseconds: 100),
+        scale: _isPressed ? 0.94 : 1.0,
+        duration: const Duration(milliseconds: 110),
         curve: Curves.easeOut,
         child: widget.child,
       ),
@@ -1108,7 +1264,7 @@ class _ParticlePainter extends CustomPainter {
     for (final p in particles) {
       final pos = Offset(p.x * size.width, p.y * size.height);
       final paint = Paint()
-        ..color = p.color.withOpacity(p.opacity)
+        ..color = p.color.withValues(alpha: p.opacity)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, p.radius * 0.8);
       canvas.drawCircle(pos, p.radius, paint);
     }
@@ -1116,98 +1272,6 @@ class _ParticlePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ParticlePainter oldDelegate) => true;
-}
-
-// ==========================================
-// PORTAL SIHIR LANTAI (MAGIC PORTAL FLOOR)
-// ==========================================
-class _MagicPortalFloorPainter extends CustomPainter {
-  final double rotationAngle;
-
-  _MagicPortalFloorPainter({required this.rotationAngle});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-
-    // Skala elips agar tampak perspektif isometrik (lebar horizontal, pipih vertikal)
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.scale(1.0, 0.42);
-
-    // 1. Aura Cahaya Pusat (Radial Glow)
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0xFF00E5FF).withOpacity(0.75),
-          const Color(0xFF0091EA).withOpacity(0.35),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromCircle(center: Offset.zero, radius: 120))
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18);
-    canvas.drawCircle(Offset.zero, 110, glowPaint);
-
-    // 2. Cincin Luar Berputar (Outer Rune Ring)
-    canvas.save();
-    canvas.rotate(rotationAngle);
-    final outerRingPaint = Paint()
-      ..color = const Color(0xFF00E5FF).withOpacity(0.85)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
-    canvas.drawCircle(Offset.zero, 105, outerRingPaint);
-
-    // Titik-titik rune di sekeliling cincin
-    final runeDotPaint = Paint()..color = const Color(0xFFFFD54F);
-    for (int i = 0; i < 12; i++) {
-      final angle = (i * 2 * pi) / 12;
-      final px = cos(angle) * 105;
-      final py = sin(angle) * 105;
-      canvas.drawCircle(Offset(px, py), 3.5, runeDotPaint);
-    }
-    canvas.restore();
-
-    // 3. Cincin Dalam Berputar Berlawanan Arah
-    canvas.save();
-    canvas.rotate(-rotationAngle * 1.4);
-    final innerRingPaint = Paint()
-      ..color = const Color(0xFF80D8FF)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    canvas.drawCircle(Offset.zero, 75, innerRingPaint);
-
-    // Garis geometri bintang heksagram dalam portal
-    final starPaint = Paint()
-      ..color = const Color(0xFF00E5FF).withOpacity(0.4)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final path = Path();
-    for (int i = 0; i < 6; i++) {
-      final a = (i * 2 * pi) / 6;
-      final x = cos(a) * 75;
-      final y = sin(a) * 75;
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-    path.close();
-    canvas.drawPath(path, starPaint);
-    canvas.restore();
-
-    // 4. Gelombang Riak Cahaya Tengah
-    final centerRipple = Paint()
-      ..color = Colors.white.withOpacity(0.9)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5;
-    canvas.drawCircle(Offset.zero, 40, centerRipple);
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _MagicPortalFloorPainter oldDelegate) =>
-      oldDelegate.rotationAngle != rotationAngle;
 }
 
 // ==========================================
@@ -1220,7 +1284,6 @@ class _RoyalBannerPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Tiang atas & spearhead emas
     final spearPaint = Paint()..color = const Color(0xFFFFD54F);
     final spearHead = Path()
       ..moveTo(size.width / 2, 0)
@@ -1229,7 +1292,6 @@ class _RoyalBannerPainter extends CustomPainter {
       ..close();
     canvas.drawPath(spearHead, spearPaint);
 
-    // Palang horizontal
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(4, 16, size.width - 8, 8),
@@ -1238,7 +1300,6 @@ class _RoyalBannerPainter extends CustomPainter {
       spearPaint,
     );
 
-    // Kain bendera menjuntai berujung lancip V
     final bannerPath = Path()
       ..moveTo(8, 24)
       ..lineTo(size.width - 8, 24)
@@ -1247,7 +1308,6 @@ class _RoyalBannerPainter extends CustomPainter {
       ..lineTo(8, size.height - 30)
       ..close();
 
-    // Gradasi kain biru kerajaan
     final bannerPaint = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
@@ -1260,14 +1320,12 @@ class _RoyalBannerPainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
     canvas.drawPath(bannerPath, bannerPaint);
 
-    // Bingkai emas bendera
     final borderPaint = Paint()
       ..color = const Color(0xFFFFD54F)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5;
     canvas.drawPath(bannerPath, borderPaint);
 
-    // Lambang Lambang Pedang & Mahkota Kerajaan di Tengah Bendera
     final crestPaint = Paint()
       ..color = const Color(0xFFFFD54F)
       ..style = PaintingStyle.stroke
@@ -1275,15 +1333,11 @@ class _RoyalBannerPainter extends CustomPainter {
     final cy = size.height * 0.42;
     final cx = size.width / 2;
 
-    // Lingkaran emblem
     canvas.drawCircle(Offset(cx, cy), 16, crestPaint);
-
-    // Pedang vertikal
     canvas.drawLine(Offset(cx, cy - 20), Offset(cx, cy + 20), crestPaint);
     canvas.drawLine(
         Offset(cx - 8, cy - 10), Offset(cx + 8, cy - 10), crestPaint);
 
-    // Sayap pelindung
     final wingPath = Path()
       ..moveTo(cx - 14, cy)
       ..quadraticBezierTo(cx - 20, cy - 12, cx, cy - 14)
@@ -1304,7 +1358,6 @@ class _CrystalEmblemPainter extends CustomPainter {
     final cx = size.width / 2;
     final cy = size.height / 2;
 
-    // Sayap bintang emas
     final goldPaint = Paint()..color = const Color(0xFFFFD54F);
     final starPath = Path()
       ..moveTo(cx, cy - 14)
@@ -1314,7 +1367,6 @@ class _CrystalEmblemPainter extends CustomPainter {
       ..close();
     canvas.drawPath(starPath, goldPaint);
 
-    // Permata berlian biru-cyan bercahaya di tengah
     final diamondPaint = Paint()..color = const Color(0xFF00E5FF);
     final diamondPath = Path()
       ..moveTo(cx, cy - 8)
@@ -1324,7 +1376,6 @@ class _CrystalEmblemPainter extends CustomPainter {
       ..close();
     canvas.drawPath(diamondPath, diamondPaint);
 
-    // Titik kilau cahaya putih
     canvas.drawCircle(
       Offset(cx - 2, cy - 2),
       2,
@@ -1345,19 +1396,17 @@ class _OrnamentalDividerPainter extends CustomPainter {
     final cy = size.height / 2;
     final cx = size.width / 2;
 
-    // Garis gradasi emas memudar di kedua ujung
     final linePaint = Paint()
       ..shader = LinearGradient(
         colors: [
           Colors.transparent,
-          const Color(0xFFFFD54F).withOpacity(0.9),
+          const Color(0xFFFFD54F).withValues(alpha: 0.9),
           Colors.transparent,
         ],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
       ..strokeWidth = 1.6;
     canvas.drawLine(Offset(0, cy), Offset(size.width, cy), linePaint);
 
-    // Berlian tengah
     final diamond = Path()
       ..moveTo(cx, cy - 4.5)
       ..lineTo(cx + 4.5, cy)
@@ -1388,7 +1437,6 @@ class _MossyPillarPainter extends CustomPainter {
         ],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
 
-    // Lengkungan arch batu
     final arch = Path()
       ..moveTo(0, 0)
       ..lineTo(size.width * 0.7, 0)
@@ -1398,8 +1446,8 @@ class _MossyPillarPainter extends CustomPainter {
       ..close();
     canvas.drawPath(arch, pillarPaint);
 
-    // Daun tanaman rambat & lumut hijau (vines)
-    final vinePaint = Paint()..color = const Color(0xFF388E3C).withOpacity(0.7);
+    final vinePaint = Paint()
+      ..color = const Color(0xFF388E3C).withValues(alpha: 0.7);
     final rnd = Random(42);
     for (int i = 0; i < 28; i++) {
       final vx = rnd.nextDouble() * (size.width * 0.6);
@@ -1420,19 +1468,17 @@ class _StoneBalustradePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final railPaint = Paint()
-      ..color = const Color(0xFF10253E).withOpacity(0.65)
+      ..color = const Color(0xFF10253E).withValues(alpha: 0.65)
       ..style = PaintingStyle.fill;
 
-    // Rel atas pagar batu
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, 10), railPaint);
 
-    // Pilar-pilar kecil pagar
-    final pillarWidth = 8.0;
-    final spacing = 28.0;
+    const pillarWidth = 8.0;
+    const spacing = 28.0;
     final numPillars = (size.width / spacing).ceil();
 
     final stonePaint = Paint()
-      ..color = const Color(0xFF162D4A).withOpacity(0.5);
+      ..color = const Color(0xFF162D4A).withValues(alpha: 0.5);
     for (int i = 0; i < numPillars; i++) {
       final x = i * spacing;
       canvas.drawRRect(
@@ -1455,7 +1501,6 @@ class _StoneBalustradePainter extends CustomPainter {
 class _FantasyLandscapePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    // Langit senja magis kerajaan
     final skyPaint = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
@@ -1468,7 +1513,6 @@ class _FantasyLandscapePainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), skyPaint);
 
-    // Siluet gunung dan tebing kerajaan
     final mountainPaint = Paint()..color = const Color(0xFF0E233E);
     final path = Path()
       ..moveTo(0, size.height * 0.65)
