@@ -84,3 +84,6 @@ flutter run
 | 5 | Sistem Misi | Sistem misi dan penunjuk arah objektif ala Genshin Impact |
 | 6 | Kontrol Analog | Sinkronisasi nilai `joystick_scale` & `control_opacity` ke Canvas Unity |
 | 7 | Aset Dunia 3D | Penambahan aset low-poly kastil, desa, NPC `NavMeshAgent` patrol, dan hewan hutan |
+
+## Unduh Aplikasi (APK Android)
+- [Halaman Rilis Terbaru (v1.0.0)](https://github.com/yasir180626/algoplay_ai/releases/latest)
